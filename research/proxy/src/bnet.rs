@@ -117,7 +117,7 @@ pub async fn proxy() {
                 .unwrap();
 
             loop {
-                let (mut message, server) = tokio::select! {
+                let (mut message, from_server) = tokio::select! {
                     message = client_rx.next() => {
                         let Some(message) = message else { break };
                         (message.unwrap(), false)
@@ -144,7 +144,7 @@ pub async fn proxy() {
                         == 0xFE;
 
                     let method = if response {
-                        pending.remove(&(!server, token))
+                        pending.remove(&(!from_server, token))
                     } else {
                         let service_hash = header
                             .get_field_by_name("service_hash")
@@ -176,7 +176,7 @@ pub async fn proxy() {
 
                     if let Some(method) = method {
                         if !response {
-                            pending.insert((server, token), method.clone());
+                            pending.insert((from_server, token), method.clone());
                         }
 
                         let mut payload = DynamicMessage::decode(
@@ -189,17 +189,19 @@ pub async fn proxy() {
                         )
                         .unwrap();
 
-                        println!(
-                            "[{:9.3}] {} {} {}",
-                            start.elapsed().as_secs_f64(),
-                            if server {
-                                format!("{S2C}S → C{S2C:#}")
-                            } else {
-                                format!("{C2S}C → S{C2S:#}")
-                            },
-                            method.full_name(),
-                            payload.to_text_format(),
-                        );
+                        if false {
+                            println!(
+                                "[{:9.3}] {} {} {}",
+                                start.elapsed().as_secs_f64(),
+                                if from_server {
+                                    format!("{S2C}S → C{S2C:#}")
+                                } else {
+                                    format!("{C2S}C → S{C2S:#}")
+                                },
+                                method.full_name(),
+                                payload.to_text_format(),
+                            );
+                        }
 
                         if response
                             && method.full_name()
@@ -290,7 +292,7 @@ pub async fn proxy() {
 
                 let closing = message.is_close();
 
-                if server {
+                if from_server {
                     client_tx.send(message).await.unwrap();
                 } else {
                     server_tx.send(message).await.unwrap();

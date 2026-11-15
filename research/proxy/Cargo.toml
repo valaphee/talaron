@@ -22,6 +22,7 @@ hmac = "0.13"
 panama = "0.1"
 sha1 = "0.11"
 sha2 = "0.11"
+zstd = "0.14"
 
 anstyle = "1"
 windows = { version = "0.62", features = [
