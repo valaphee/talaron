@@ -134,7 +134,7 @@ pub async fn proxy(server_addr: SocketAddr, cid: u64, keys: [[u8; 64]; 4]) -> So
 
             let protocol = channels[channel as usize];
             let message_type = &protocol.messages[message_type as usize];
-            if let Ok(mut message) = jam_decode(message_type, &mut buf) {
+            if let Ok(mut message) = read_jam(message_type, &mut buf) {
                 if false {
                     println!(
                         "[{:9.3}] {} {} {} {:?}",
@@ -164,7 +164,7 @@ pub async fn proxy(server_addr: SocketAddr, cid: u64, keys: [[u8; 64]; 4]) -> So
                     }
                     20600 => {
                         let mut payload = Vec::new();
-                        jam_encode(&message, &mut payload).unwrap();
+                        write_jam(&message, &mut payload).unwrap();
 
                         let mut state = 0xED7C_37EA_8F5D_39F0u64;
 
@@ -178,7 +178,7 @@ pub async fn proxy(server_addr: SocketAddr, cid: u64, keys: [[u8; 64]; 4]) -> So
                             }
                         }
 
-                        message = jam_decode(message_type, &mut payload.as_slice()).unwrap();
+                        message = read_jam(message_type, &mut payload.as_slice()).unwrap();
 
                         *message["0"].as_bool_mut() = false;
 
@@ -233,7 +233,7 @@ pub async fn proxy(server_addr: SocketAddr, cid: u64, keys: [[u8; 64]; 4]) -> So
                         payload.put_u8(channel);
                         payload.put_u8(0);
 
-                        jam_encode(&message, &mut (&mut payload).writer()).unwrap();
+                        write_jam(&message, &mut (&mut payload).writer()).unwrap();
                         bytes = payload.freeze();
                     }
                     _ => {}
@@ -334,14 +334,14 @@ async fn forward<const N: usize>(src: &mut TcpStream, dst: &mut TcpStream) -> [u
     bytes
 }
 
-pub fn jam_encode(value: &Value, buf: &mut impl Write) -> io::Result<()> {
+pub fn write_jam(value: &Value, buf: &mut impl Write) -> io::Result<()> {
     let mut writer = BitWriter::endian(buf, LittleEndian);
-    value.encode(&mut writer)?;
+    value.write(&mut writer)?;
     writer.byte_align()
 }
 
 impl Value {
-    pub fn encode(&self, writer: &mut impl BitWrite) -> io::Result<()> {
+    pub fn write(&self, writer: &mut impl BitWrite) -> io::Result<()> {
         match self {
             Self::Bool(value) => writer.write_bit(*value),
             Self::U8(value) => {
@@ -373,9 +373,7 @@ impl Value {
                 writer.write_bytes(value.as_bytes())?;
                 writer.write_from(0u8)
             }
-            Self::Struct(fields) => fields
-                .iter()
-                .try_for_each(|(_, value)| value.encode(writer)),
+            Self::Struct(fields) => fields.iter().try_for_each(|(_, value)| value.write(writer)),
             Self::Object(bytes) => {
                 writer.byte_align().unwrap();
                 writer.write_from(bytes.len() as u32)?;
@@ -387,20 +385,20 @@ impl Value {
                     writer.write_from(values.len() as u32)?;
                 }
 
-                values.iter().try_for_each(|value| value.encode(writer))
+                values.iter().try_for_each(|value| value.write(writer))
             }
         }
     }
 }
 
-pub fn jam_decode(message: &Message, buf: &mut &[u8]) -> io::Result<Value> {
-    Ok(Value::Struct(jam_decode_fields(
+pub fn read_jam(message: &Message, buf: &mut &[u8]) -> io::Result<Value> {
+    Ok(Value::Struct(read_jam_fields(
         &message.fields,
         &mut BitReader::endian(buf, LittleEndian),
     )?))
 }
 
-fn jam_decode_value(
+fn read_jam_value(
     type_name: &str,
     field: &jam::schema::Field,
     reader: &mut impl BitRead,
@@ -444,7 +442,7 @@ fn jam_decode_value(
 
             Value::String(String::from_utf8_lossy(&bytes).into_owned())
         }
-        "Struct" => Value::Struct(jam_decode_fields(&field.fields, reader)?),
+        "Struct" => Value::Struct(read_jam_fields(&field.fields, reader)?),
         "Object" => {
             reader.byte_align();
             let size = reader.read_to::<u32>()? as usize;
@@ -465,7 +463,7 @@ fn jam_decode_value(
                 .ok_or(io::ErrorKind::InvalidData)?;
 
             let values = (0..size)
-                .map(|_| jam_decode_value(type_name, field, reader))
+                .map(|_| read_jam_value(type_name, field, reader))
                 .collect::<io::Result<Vec<_>>>()?;
 
             if field.size == 0 {
@@ -478,14 +476,14 @@ fn jam_decode_value(
     })
 }
 
-fn jam_decode_fields(
+fn read_jam_fields(
     fields: &[Field],
     reader: &mut impl BitRead,
 ) -> io::Result<Vec<(String, Value)>> {
     fields
         .iter()
         .map(|field| {
-            let value = jam_decode_value(&field.r#type, field, reader)?;
+            let value = read_jam_value(&field.r#type, field, reader)?;
             Ok((field.name.clone(), value))
         })
         .collect()

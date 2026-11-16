@@ -12,6 +12,7 @@ rustls-pemfile = "2"
 tokio-rustls = "0.26"
 tokio-tungstenite = { version = "0.30", features = ["rustls-tls-native-roots"] }
 
+bitflags = "2"
 bitstream-io = "4"
 bytes = "1"
 prost-reflect = { version = "0.16", features = ["text-format"] }

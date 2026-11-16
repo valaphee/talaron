@@ -637,6 +637,7 @@ version = "0.1.0"
 dependencies = [
  "aes-gcm",
  "anstyle",
+ "bitflags",
  "bitstream-io",
  "bytes",
  "futures-util",
