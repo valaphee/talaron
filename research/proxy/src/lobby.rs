@@ -31,7 +31,7 @@ pub async fn proxy(server_addr: SocketAddr, cid: u64, keys: [[u8; 64]; 4]) -> So
         row.InterfaceIndex = 1;
         row.Address = server_addr.into();
         row.OnLinkPrefixLength = 32;
-        row.SkipAsSource = true.into();
+        row.SkipAsSource = true;
 
         let _ = CreateUnicastIpAddressEntry(&row);
     };
@@ -151,7 +151,7 @@ pub async fn proxy(server_addr: SocketAddr, cid: u64, keys: [[u8; 64]; 4]) -> So
 
                 match message_type.id {
                     1 => {
-                        for protocol_crc in message["0"].as_array() {
+                        for protocol_crc in message["0"].as_slice() {
                             let protocol_crc = protocol_crc.as_u32();
                             channels.push(
                                 protocols
@@ -179,19 +179,19 @@ pub async fn proxy(server_addr: SocketAddr, cid: u64, keys: [[u8; 64]; 4]) -> So
 
                         message = jam_decode(message_type, &mut payload.as_slice()).unwrap();
 
-                        *message["0"].as_u1_mut() = false;
+                        *message["0"].as_bool_mut() = false;
 
                         let value = &mut message["1"];
 
                         let c2s_seed = value["2"].as_u64().to_le_bytes();
                         let s2c_seed = value["3"].as_u64().to_le_bytes();
 
-                        for value in value["5"].as_array_mut() {
+                        for value in value["5"].as_slice_mut() {
                             *value["0"].as_u16_mut() = 0;
-                            for value in value["1"].as_array_mut() {
+                            for value in value["1"].as_slice_mut() {
                                 *value.as_u8_mut() = 0;
                             }
-                            for value in value["2"].as_array_mut() {
+                            for value in value["2"].as_slice_mut() {
                                 *value.as_u8_mut() = 0;
                             }
                         }
@@ -200,7 +200,7 @@ pub async fn proxy(server_addr: SocketAddr, cid: u64, keys: [[u8; 64]; 4]) -> So
 
                         let host = String::from_utf8(
                             value["7"]
-                                .as_array()
+                                .as_slice()
                                 .iter()
                                 .map(|value| value.as_u8())
                                 .take_while(|&byte| byte != 0)
@@ -208,8 +208,8 @@ pub async fn proxy(server_addr: SocketAddr, cid: u64, keys: [[u8; 64]; 4]) -> So
                         )
                         .unwrap();
 
-                        let c2s_key = std::array::from_fn(|i| value["9"].as_array()[i].as_u8());
-                        let s2c_key = std::array::from_fn(|i| value["10"].as_array()[i].as_u8());
+                        let c2s_key = std::array::from_fn(|i| value["9"].as_slice()[i].as_u8());
+                        let s2c_key = std::array::from_fn(|i| value["10"].as_slice()[i].as_u8());
 
                         let addr = game::proxy(
                             SocketAddr::new(host.parse().unwrap(), port),
@@ -224,7 +224,7 @@ pub async fn proxy(server_addr: SocketAddr, cid: u64, keys: [[u8; 64]; 4]) -> So
 
                         let host = addr.ip().to_string();
                         let host = host.as_bytes();
-                        for (i, value) in value["7"].as_array_mut().iter_mut().enumerate() {
+                        for (i, value) in value["7"].as_slice_mut().iter_mut().enumerate() {
                             *value.as_u8_mut() = host.get(i).copied().unwrap_or(0);
                         }
 
@@ -342,7 +342,7 @@ pub fn jam_encode(value: &Value, buf: &mut impl Write) -> io::Result<()> {
 impl Value {
     pub fn encode(&self, writer: &mut impl BitWrite) -> io::Result<()> {
         match self {
-            Self::U1(value) => writer.write_bit(*value),
+            Self::Bool(value) => writer.write_bit(*value),
             Self::U8(value) => {
                 writer.byte_align().unwrap();
                 writer.write_from(*value)
@@ -376,11 +376,13 @@ impl Value {
                 .iter()
                 .try_for_each(|(_, value)| value.encode(writer)),
             Self::Object(bytes) => {
+                writer.byte_align().unwrap();
                 writer.write_from(bytes.len() as u32)?;
                 writer.write_bytes(bytes)
             }
             Self::Array(values) | Self::ArrayFixed(values) => {
                 if matches!(self, Self::Array(_)) {
+                    writer.byte_align().unwrap();
                     writer.write_from(values.len() as u32)?;
                 }
 
@@ -391,21 +393,10 @@ impl Value {
 }
 
 pub fn jam_decode(message: &Message, buf: &mut &[u8]) -> io::Result<Value> {
-    let mut reader = BitReader::endian(buf, LittleEndian);
-    jam_decode_struct(&message.fields, &mut reader).map(Value::Struct)
-}
-
-fn jam_decode_struct(
-    fields: &[Field],
-    reader: &mut impl BitRead,
-) -> io::Result<Vec<(String, Value)>> {
-    fields
-        .iter()
-        .map(|field| {
-            let value = jam_decode_value(&field.r#type, field, reader)?;
-            Ok((field.name.clone(), value))
-        })
-        .collect()
+    Ok(Value::Struct(jam_decode_fields(
+        &message.fields,
+        &mut BitReader::endian(buf, LittleEndian),
+    )?))
 }
 
 fn jam_decode_value(
@@ -414,7 +405,7 @@ fn jam_decode_value(
     reader: &mut impl BitRead,
 ) -> io::Result<Value> {
     Ok(match type_name {
-        "U1" => Value::U1(reader.read_bit()?),
+        "Bool" => Value::Bool(reader.read_bit()?),
         "U8" => {
             reader.byte_align();
             Value::U8(reader.read_to()?)
@@ -452,24 +443,26 @@ fn jam_decode_value(
 
             Value::String(String::from_utf8_lossy(&bytes).into_owned())
         }
-        "Struct" => Value::Struct(jam_decode_struct(&field.fields, reader)?),
+        "Struct" => Value::Struct(jam_decode_fields(&field.fields, reader)?),
         "Object" => {
             reader.byte_align();
             let size = reader.read_to::<u32>()? as usize;
+
             Value::Object(reader.read_to_vec(size)?)
         }
         "Array" => {
-            let size = match field.size {
-                0 => {
-                    reader.byte_align();
-                    reader.read_to::<u32>()? as usize
-                }
-                size => size,
+            let size = if field.size != 0 {
+                field.size
+            } else {
+                reader.byte_align();
+                reader.read_to::<u32>()? as usize
             };
+
             let type_name = field
                 .type_name
                 .as_deref()
                 .ok_or(io::ErrorKind::InvalidData)?;
+
             let values = (0..size)
                 .map(|_| jam_decode_value(type_name, field, reader))
                 .collect::<io::Result<Vec<_>>>()?;
@@ -482,4 +475,17 @@ fn jam_decode_value(
         }
         _ => return Err(io::ErrorKind::InvalidData.into()),
     })
+}
+
+fn jam_decode_fields(
+    fields: &[Field],
+    reader: &mut impl BitRead,
+) -> io::Result<Vec<(String, Value)>> {
+    fields
+        .iter()
+        .map(|field| {
+            let value = jam_decode_value(&field.r#type, field, reader)?;
+            Ok((field.name.clone(), value))
+        })
+        .collect()
 }

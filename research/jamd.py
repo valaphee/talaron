@@ -5,7 +5,7 @@ import xml.etree.ElementTree as ET
 import pefile
 
 TYPES = (
-    "U1",
+    "Bool",
     "U8",
     "U8",
     "U8",
@@ -59,7 +59,7 @@ def cstring(address):
 
 def add_struct(parent, address):
     while (pos := offset(address, 0x30)) is not None:
-        name, type, size, nested = struct.unpack_from("<QI8xiQ", data, pos)
+        name, type, array_count, struct_type = struct.unpack_from("<QI8xiQ", data, pos)
 
         if type == 17:
             return True
@@ -69,17 +69,17 @@ def add_struct(parent, address):
 
         elem = ET.SubElement(
             parent,
-            "Array" if size != 0 else TYPES[type],
+            "Array" if array_count != 0 else TYPES[type],
             Name=cstring(name) or str(len(parent)),
         )
 
-        if size != 0:
-            if size != -1:
-                elem.set("Size", str(size))
+        if array_count != 0:
+            if array_count != -1:
+                elem.set("Size", str(array_count))
 
             elem.set("TypeName", TYPES[type])
 
-        if type == 14 and not add_struct(elem, nested):
+        if type == 14 and not add_struct(elem, struct_type):
             return False
 
         address += 0x30

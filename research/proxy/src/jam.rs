@@ -6,7 +6,7 @@ use crate::FIELD;
 pub mod schema;
 
 pub enum Value {
-    U1(bool),
+    Bool(bool),
     U8(u8),
     U16(u16),
     U32(u32),
@@ -21,15 +21,15 @@ pub enum Value {
 }
 
 impl Value {
-    pub fn as_u1(&self) -> bool {
-        let Self::U1(value) = self else {
+    pub fn as_bool(&self) -> bool {
+        let Self::Bool(value) = self else {
             panic!();
         };
         *value
     }
 
-    pub fn as_u1_mut(&mut self) -> &mut bool {
-        let Self::U1(value) = self else {
+    pub fn as_bool_mut(&mut self) -> &mut bool {
+        let Self::Bool(value) = self else {
             panic!();
         };
         value
@@ -133,14 +133,14 @@ impl Value {
         value
     }
 
-    pub fn as_array(&self) -> &[Value] {
+    pub fn as_slice(&self) -> &[Value] {
         let (Self::Array(values) | Self::ArrayFixed(values)) = self else {
             panic!();
         };
         values
     }
 
-    pub fn as_array_mut(&mut self) -> &mut [Value] {
+    pub fn as_slice_mut(&mut self) -> &mut [Value] {
         let (Self::Array(values) | Self::ArrayFixed(values)) = self else {
             panic!();
         };
@@ -181,7 +181,7 @@ impl IndexMut<&str> for Value {
 impl fmt::Debug for Value {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
-            Self::U1(value) => value.fmt(f),
+            Self::Bool(value) => value.fmt(f),
             Self::U8(value) => value.fmt(f),
             Self::U16(value) => value.fmt(f),
             Self::U32(value) => value.fmt(f),
