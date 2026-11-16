@@ -40,6 +40,7 @@ pub async fn proxy(server_addr: SocketAddr, cid: u64, keys: [[u8; 64]; 4]) -> So
 
     tokio::spawn(async move {
         let (mut client, _) = listener.accept().await.unwrap();
+
         let start = Instant::now();
 
         let mut server = socket().connect(server_addr).await.unwrap();

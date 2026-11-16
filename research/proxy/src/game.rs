@@ -36,8 +36,6 @@ pub async fn proxy(
         let mut client_addr = None;
         let mut buf = vec![0u8; 65_535];
 
-        let start = Instant::now();
-
         let channels = [
             "ClientInInstance",
             "ClientOutInstance",
@@ -51,6 +49,8 @@ pub async fn proxy(
                 .find(|protocol| protocol.name == name)
                 .unwrap()
         });
+
+        let start = Instant::now();
 
         loop {
             let from_server = tokio::select! {
@@ -115,66 +115,56 @@ pub async fn proxy(
                         payload.as_ref()
                     };
 
-                    let mut reader = BitReader::endian(data, LittleEndian);
+                    'decode: {
+                        let mut reader = BitReader::endian(data, LittleEndian);
 
-                    if from_server {
+                        if from_server {
+                            if reader.read_bit().unwrap() {
+                                reader.read_unsigned::<18, u32>().unwrap()
+                            } else if reader.read_bit().unwrap() {
+                                reader.read_unsigned::<24, u32>().unwrap()
+                            } else {
+                                reader.read_unsigned::<32, u32>().unwrap()
+                            };
+                        }
+
                         if reader.read_bit().unwrap() {
-                            reader.read_unsigned::<18, u32>().unwrap()
-                        } else if reader.read_bit().unwrap() {
-                            reader.read_unsigned::<24, u32>().unwrap()
-                        } else {
-                            reader.read_unsigned::<32, u32>().unwrap()
-                        };
-                    }
+                            let reliable = reader.read_unsigned::<4, u8>().unwrap();
+                            let unreliable = reader.read_unsigned::<4, u8>().unwrap();
 
-                    if reader.read_bit().unwrap() {
-                        let reliable = reader.read_unsigned::<4, u8>().unwrap();
-                        let unreliable = reader.read_unsigned::<4, u8>().unwrap();
+                            for index in 0..reliable + unreliable {
+                                if index < reliable {
+                                    reader.read_unsigned::<32, u32>().unwrap();
+                                }
 
-                        for index in 0..reliable + unreliable {
-                            if index < reliable {
-                                reader.read_unsigned::<32, u32>().unwrap();
-                            }
+                                let channel = reader.read_unsigned::<8, u8>().unwrap();
+                                let message_type = reader.read_unsigned::<8, u8>().unwrap();
 
-                            let channel = reader.read_unsigned::<8, u8>().unwrap();
-                            let message_type = reader.read_unsigned::<8, u8>().unwrap();
+                                let protocol = channels[channel as usize];
+                                let message_type = &protocol.messages[message_type as usize];
+                                if matches!(message_type.id, 25000..=25002) {
+                                    break 'decode;
+                                }
 
-                            let protocol = channels[channel as usize];
-                            let message_type = &protocol.messages[message_type as usize];
-                            if matches!(message_type.id, 25000..=25002) {
-                                break;
-                            }
-
-                            let message = jam_decode(message_type, &mut reader).unwrap();
-                            if true {
-                                println!(
-                                    "[{:9.3}] {} {} {} {:?}",
-                                    start.elapsed().as_secs_f64(),
-                                    if from_server {
-                                        format!("{S2C}S → C{S2C:#}")
-                                    } else {
-                                        format!("{C2S}C → S{C2S:#}")
-                                    },
-                                    protocol.name,
-                                    message_type.name,
-                                    message
-                                );
+                                let message = jam_decode(message_type, &mut reader).unwrap();
+                                if true {
+                                    println!(
+                                        "[{:9.3}] {} {} {} {:?}",
+                                        start.elapsed().as_secs_f64(),
+                                        if from_server {
+                                            format!("{S2C}S → C{S2C:#}")
+                                        } else {
+                                            format!("{C2S}C → S{C2S:#}")
+                                        },
+                                        protocol.name,
+                                        message_type.name,
+                                        message
+                                    );
+                                }
                             }
                         }
                     }
                 }
-
-                header[33] = 0xAD;
-
-                let tag = cipher
-                    .encrypt_inout_detached(
-                        &nonce(salt, seq),
-                        &header[12..],
-                        (&mut *payload).into(),
-                    )
-                    .unwrap();
-
-                header[..12].copy_from_slice(&tag);
             }
 
             if from_server {
