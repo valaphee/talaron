@@ -57,7 +57,7 @@ def cstring(address):
         return None
 
 
-def add_struct(parent, address):
+def _struct(parent, address):
     while (pos := offset(address, 0x30)) is not None:
         name, type, array_count, struct_type = struct.unpack_from("<QI8xiQ", data, pos)
 
@@ -79,7 +79,7 @@ def add_struct(parent, address):
 
             elem.set("TypeName", TYPES[type])
 
-        if type == 14 and not add_struct(elem, struct_type):
+        if type == 14 and not _struct(elem, struct_type):
             return False
 
         address += 0x30
@@ -106,7 +106,7 @@ for pos in range(
     elem = ET.Element(
         "Message", Id=str(message_id), Name=cstring(message_name) or str(message_id)
     )
-    if not add_struct(elem, fields):
+    if not _struct(elem, fields):
         continue
 
     if protocol_crc not in protocols:
