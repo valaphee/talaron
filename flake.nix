@@ -13,6 +13,7 @@
         nativeBuildInputs = with pkgs; [
           cargo
           rustc
+          rustfmt
           rust-analyzer
 
           (python3.withPackages (ps: with ps; [

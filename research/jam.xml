@@ -2421,7 +2421,7 @@
     </Message>
     <Message Id="20330" Name="20330" />
   </Protocol>
-  <Protocol Name="ClientInLobbyChat" Crc="0xC6114F82">
+  <Protocol Name="ClientInLobbyChat" Crc="0xB6AB3182">
     <Message Id="20400" Name="20400">
       <Struct Name="0">
         <Struct Name="0">
@@ -2504,21 +2504,27 @@
     <Message Id="20402" Name="20402">
       <Struct Name="0">
         <Struct Name="0">
-          <U64 Name="seq" />
-          <U64 Name="src" />
+          <Struct Name="0">
+            <U64 Name="seq" />
+            <U64 Name="src" />
+          </Struct>
+          <U32 Name="1" />
+          <U32 Name="2" />
         </Struct>
-        <U32 Name="1" />
-        <U32 Name="2" />
+        <String Name="1" />
       </Struct>
     </Message>
     <Message Id="20403" Name="20403">
       <Array Name="0" TypeName="Struct">
         <Struct Name="0">
-          <U64 Name="seq" />
-          <U64 Name="src" />
+          <Struct Name="0">
+            <U64 Name="seq" />
+            <U64 Name="src" />
+          </Struct>
+          <U32 Name="1" />
+          <U32 Name="2" />
         </Struct>
-        <U32 Name="1" />
-        <U32 Name="2" />
+        <String Name="1" />
       </Array>
     </Message>
     <Message Id="20404" Name="20404">
@@ -3836,7 +3842,7 @@
       </Struct>
     </Message>
   </Protocol>
-  <Protocol Name="ClientInLobbyPlayer" Crc="0x22216E16">
+  <Protocol Name="ClientInLobbyPlayer" Crc="0x2D7C8A56">
     <Message Id="20800" Name="20800">
       <Array Name="0" TypeName="String" />
     </Message>
@@ -4557,18 +4563,12 @@
       </Array>
     </Message>
     <Message Id="20812" Name="20812">
-      <U64 Name="0" />
-      <U64 Name="1" />
-      <Bool Name="2" />
-      <Bool Name="3" />
-    </Message>
-    <Message Id="20813" Name="20813">
       <Bool Name="0" />
       <Bool Name="1" />
       <Bool Name="2" />
       <Bool Name="3" />
     </Message>
-    <Message Id="20814" Name="20814">
+    <Message Id="20813" Name="20813">
       <Array Name="0" TypeName="Struct">
         <Struct Name="0">
           <U64 Name="seq" />
@@ -4594,49 +4594,49 @@
         <U32 Name="15" />
         <String Name="16" />
       </Array>
+    </Message>
+    <Message Id="20814" Name="20814">
+      <Struct Name="0">
+        <Struct Name="0">
+          <U64 Name="seq" />
+          <U64 Name="src" />
+        </Struct>
+        <Struct Name="1">
+          <U64 Name="seq" />
+          <U64 Name="src" />
+        </Struct>
+        <U64 Name="2" />
+        <U64 Name="3" />
+        <U64 Name="4" />
+        <U64 Name="5" />
+        <U64 Name="6" />
+        <U64 Name="7" />
+        <U64 Name="8" />
+        <U32 Name="9" />
+        <U32 Name="10" />
+        <U32 Name="11" />
+        <U32 Name="12" />
+        <U32 Name="13" />
+        <U32 Name="14" />
+        <U32 Name="15" />
+        <String Name="16" />
+      </Struct>
     </Message>
     <Message Id="20815" Name="20815">
       <Struct Name="0">
-        <Struct Name="0">
-          <U64 Name="seq" />
-          <U64 Name="src" />
-        </Struct>
-        <Struct Name="1">
-          <U64 Name="seq" />
-          <U64 Name="src" />
-        </Struct>
-        <U64 Name="2" />
-        <U64 Name="3" />
-        <U64 Name="4" />
-        <U64 Name="5" />
-        <U64 Name="6" />
-        <U64 Name="7" />
-        <U64 Name="8" />
-        <U32 Name="9" />
-        <U32 Name="10" />
-        <U32 Name="11" />
-        <U32 Name="12" />
-        <U32 Name="13" />
-        <U32 Name="14" />
-        <U32 Name="15" />
-        <String Name="16" />
+        <U64 Name="seq" />
+        <U64 Name="src" />
       </Struct>
     </Message>
     <Message Id="20816" Name="20816">
-      <Struct Name="0">
-        <U64 Name="seq" />
-        <U64 Name="src" />
-      </Struct>
-    </Message>
-    <Message Id="20817" Name="20817">
       <U32 Name="0" />
       <Bool Name="1" />
     </Message>
-    <Message Id="20818" Name="20818" />
-    <Message Id="20819" Name="20819">
+    <Message Id="20817" Name="20817" />
+    <Message Id="20818" Name="20818">
       <Object Name="0" />
     </Message>
-    <Message Id="20820" Name="20820">
+    <Message Id="20819" Name="20819">
       <Array Name="0" TypeName="Struct">
         <Struct Name="0">
           <U64 Name="seq" />
@@ -4652,13 +4652,13 @@
         <U32 Name="5" />
       </Array>
     </Message>
-    <Message Id="20821" Name="20821">
+    <Message Id="20820" Name="20820">
       <Struct Name="0">
         <U64 Name="seq" />
         <U64 Name="src" />
       </Struct>
     </Message>
-    <Message Id="20822" Name="20822">
+    <Message Id="20821" Name="20821">
       <Struct Name="0">
         <Struct Name="0">
           <U64 Name="seq" />
@@ -4674,7 +4674,7 @@
         <U32 Name="5" />
       </Struct>
     </Message>
-    <Message Id="20823" Name="20823">
+    <Message Id="20822" Name="20822">
       <Array Name="0" TypeName="Struct">
         <Struct Name="0">
           <U64 Name="seq" />
@@ -4690,7 +4690,7 @@
         <U32 Name="5" />
       </Array>
     </Message>
-    <Message Id="20824" Name="20824">
+    <Message Id="20823" Name="20823">
       <Array Name="0" TypeName="Struct">
         <Struct Name="0">
           <Struct Name="0">
@@ -4732,11 +4732,11 @@
         <Bool Name="6" />
       </Array>
     </Message>
-    <Message Id="20825" Name="20825">
+    <Message Id="20824" Name="20824">
       <Array Name="0" TypeName="String" />
       <Array Name="1" TypeName="U64" />
     </Message>
-    <Message Id="20826" Name="20826">
+    <Message Id="20825" Name="20825">
       <Array Name="0" TypeName="Struct">
         <U64 Name="0" />
         <U64 Name="1" />
@@ -4746,20 +4746,25 @@
         <U64 Name="1" />
       </Array>
     </Message>
-    <Message Id="20827" Name="20827">
+    <Message Id="20826" Name="20826">
       <Object Name="0" />
     </Message>
-    <Message Id="20828" Name="20828">
+    <Message Id="20827" Name="20827">
       <Object Name="0" />
       <Object Name="1" />
     </Message>
-    <Message Id="20829" Name="20829">
+    <Message Id="20828" Name="20828">
       <String Name="0" />
       <Array Name="1" TypeName="String" />
       <Array Name="2" TypeName="String" />
     </Message>
-    <Message Id="20830" Name="20830">
+    <Message Id="20829" Name="20829">
       <U64 Name="0" />
+    </Message>
+    <Message Id="20830" Name="20830">
+      <Bool Name="0" />
+      <Bool Name="1" />
+      <Bool Name="2" />
     </Message>
   </Protocol>
   <Protocol Name="0xC4D09E4B" Crc="0xC4D09E4B">
@@ -5473,7 +5478,7 @@
       <U64 Name="1" />
     </Message>
   </Protocol>
-  <Protocol Name="ClientOutLobbyPlayer" Crc="0xE5FF9BD4">
+  <Protocol Name="ClientOutLobbyPlayer" Crc="0x912A9AD9">
     <Message Id="22200" Name="22200">
       <Struct Name="0">
         <Array Name="0" TypeName="Struct">
@@ -5685,23 +5690,16 @@
       <U32 Name="1" />
       <Bool Name="2" />
     </Message>
-    <Message Id="22224" Name="22224">
-      <Bool Name="0" />
-    </Message>
-    <Message Id="22225" Name="22225">
-      <U32 Name="0" />
-    </Message>
-    <Message Id="22226" Name="22226" />
-    <Message Id="22227" Name="22227" />
-    <Message Id="22228" Name="22228" />
-    <Message Id="22229" Name="22229">
+    <Message Id="22224" Name="22224" />
+    <Message Id="22225" Name="22225" />
+    <Message Id="22226" Name="22226">
       <Object Name="0" />
     </Message>
+    <Message Id="22227" Name="22227" />
+    <Message Id="22228" Name="22228" />
+    <Message Id="22229" Name="22229" />
     <Message Id="22230" Name="22230" />
-    <Message Id="22231" Name="22231" />
-    <Message Id="22232" Name="22232" />
-    <Message Id="22233" Name="22233" />
-    <Message Id="22234" Name="22234">
+    <Message Id="22231" Name="22231">
       <U64 Name="0" />
       <Array Name="1" TypeName="U64" />
       <Bool Name="2" />
@@ -14065,7 +14063,7 @@
       <U32 Name="4" />
     </Message>
   </Protocol>
-  <Protocol Name="0xC29802A1" Crc="0xC29802A1">
+  <Protocol Name="0x9656CC36" Crc="0x9656CC36">
     <Message Id="26400" Name="26400">
       <U32 Name="0" />
       <Array Name="1" TypeName="Struct">
@@ -14149,12 +14147,13 @@
     <Message Id="26409" Name="26409" />
     <Message Id="26410" Name="26410">
       <Array Name="0" TypeName="U64" />
+      <U64 Name="1" />
     </Message>
     <Message Id="26411" Name="26411">
       <Array Name="0" TypeName="U64" />
     </Message>
   </Protocol>
-  <Protocol Name="0xC1DD27A7" Crc="0xC1DD27A7">
+  <Protocol Name="0x24A50A8B" Crc="0x24A50A8B">
     <Message Id="26500" Name="26500">
       <U32 Name="0" />
     </Message>
@@ -14168,6 +14167,7 @@
     <Message Id="26504" Name="26504">
       <Array Name="0" TypeName="U64" />
       <Array Name="1" TypeName="U64" />
+      <U64 Name="2" />
     </Message>
     <Message Id="26505" Name="26505" />
     <Message Id="26506" Name="26506" />
@@ -21017,7 +21017,7 @@
       <U64 Name="2" />
     </Message>
   </Protocol>
-  <Protocol Name="0x8A56717E" Crc="0x8A56717E">
+  <Protocol Name="0xDAB4A53D" Crc="0xDAB4A53D">
     <Message Id="44100" Name="44100">
       <Struct Name="0">
         <Struct Name="0">
@@ -21153,8 +21153,19 @@
     <Message Id="44120" Name="44120">
       <U64 Name="0" />
     </Message>
+    <Message Id="44121" Name="44121">
+      <Struct Name="0">
+        <U64 Name="0" />
+        <U64 Name="1" />
+        <U64 Name="2" />
+        <U64 Name="3" />
+        <U64 Name="4" />
+        <U32 Name="5" />
+        <U32 Name="6" />
+      </Struct>
+    </Message>
   </Protocol>
-  <Protocol Name="0x7398092F" Crc="0x7398092F">
+  <Protocol Name="0x077C1FD0" Crc="0x077C1FD0">
     <Message Id="44200" Name="44200">
       <Array Name="0" TypeName="Struct">
         <Struct Name="0">
@@ -21462,11 +21473,24 @@
                 </Array>
                 <Bool Name="1" />
               </Struct>
-              <U32 Name="12" />
-              <Bool Name="13" />
+              <Struct Name="12">
+                <U32 Name="0" />
+                <Bool Name="1" />
+                <Bool Name="2" />
+                <Bool Name="3" />
+                <Bool Name="4" />
+                <Bool Name="5" />
+                <Bool Name="6" />
+                <Bool Name="7" />
+                <Bool Name="8" />
+                <Bool Name="9" />
+              </Struct>
+              <U32 Name="13" />
               <Bool Name="14" />
               <Bool Name="15" />
-              <U8 Name="16" />
+              <Bool Name="16" />
+              <Bool Name="17" />
+              <U8 Name="18" />
             </Array>
             <Struct Name="1">
               <U64 Name="seq" />
@@ -21710,11 +21734,24 @@
                         </Array>
                         <Bool Name="1" />
                       </Struct>
-                      <U32 Name="12" />
-                      <Bool Name="13" />
+                      <Struct Name="12">
+                        <U32 Name="0" />
+                        <Bool Name="1" />
+                        <Bool Name="2" />
+                        <Bool Name="3" />
+                        <Bool Name="4" />
+                        <Bool Name="5" />
+                        <Bool Name="6" />
+                        <Bool Name="7" />
+                        <Bool Name="8" />
+                        <Bool Name="9" />
+                      </Struct>
+                      <U32 Name="13" />
                       <Bool Name="14" />
                       <Bool Name="15" />
-                      <U8 Name="16" />
+                      <Bool Name="16" />
+                      <Bool Name="17" />
+                      <U8 Name="18" />
                     </Struct>
                     <U64 Name="1" />
                     <U8 Name="2" />
@@ -21927,11 +21964,24 @@
                         </Array>
                         <Bool Name="1" />
                       </Struct>
-                      <U32 Name="12" />
-                      <Bool Name="13" />
+                      <Struct Name="12">
+                        <U32 Name="0" />
+                        <Bool Name="1" />
+                        <Bool Name="2" />
+                        <Bool Name="3" />
+                        <Bool Name="4" />
+                        <Bool Name="5" />
+                        <Bool Name="6" />
+                        <Bool Name="7" />
+                        <Bool Name="8" />
+                        <Bool Name="9" />
+                      </Struct>
+                      <U32 Name="13" />
                       <Bool Name="14" />
                       <Bool Name="15" />
-                      <U8 Name="16" />
+                      <Bool Name="16" />
+                      <Bool Name="17" />
+                      <U8 Name="18" />
                     </Struct>
                     <U64 Name="1" />
                     <U8 Name="2" />
@@ -22046,6 +22096,30 @@
         <U32 Name="4" />
         <U8 Name="5" />
       </Struct>
+    </Message>
+    <Message Id="44209" Name="44209">
+      <Struct Name="0">
+        <Struct Name="0">
+          <Struct Name="0">
+            <U64 Name="0" />
+            <U64 Name="1" />
+            <U64 Name="2" />
+            <U64 Name="3" />
+            <U64 Name="4" />
+            <U32 Name="5" />
+            <U32 Name="6" />
+          </Struct>
+          <U32 Name="1" />
+          <U32 Name="2" />
+          <U32 Name="3" />
+        </Struct>
+        <U8 Name="1" />
+        <Bool Name="2" />
+      </Struct>
+      <Bool Name="1" />
+      <Bool Name="2" />
+      <String Name="3" />
+      <String Name="4" />
     </Message>
   </Protocol>
   <Protocol Name="0xB5116ECD" Crc="0xB5116ECD">
@@ -22183,7 +22257,7 @@
       </Struct>
     </Message>
   </Protocol>
-  <Protocol Name="0xA5960CBD" Crc="0xA5960CBD">
+  <Protocol Name="0xC52A6D49" Crc="0xC52A6D49">
     <Message Id="51800" Name="51800">
       <Struct Name="0">
         <Struct Name="0">
@@ -22649,8 +22723,14 @@
       <String Name="0" />
       <U8 Name="1" />
     </Message>
+    <Message Id="51820" Name="51820">
+      <U64 Name="0" />
+      <U64 Name="1" />
+      <Bool Name="2" />
+      <Bool Name="3" />
+    </Message>
   </Protocol>
-  <Protocol Name="0x76CAD415" Crc="0x76CAD415">
+  <Protocol Name="0xF7CF035F" Crc="0xF7CF035F">
     <Message Id="51900" Name="51900" />
     <Message Id="51901" Name="51901">
       <U32 Name="0" />
@@ -22705,21 +22785,18 @@
       </Struct>
       <U32 Name="3" />
     </Message>
-    <Message Id="51902" Name="51902" />
-    <Message Id="51903" Name="51903">
+    <Message Id="51902" Name="51902">
+      <Bool Name="0" />
+    </Message>
+    <Message Id="51903" Name="51903" />
+    <Message Id="51904" Name="51904">
       <Struct Name="0">
         <U64 Name="seq" />
         <U64 Name="src" />
       </Struct>
-    </Message>
-    <Message Id="51904" Name="51904">
-      <String Name="0" />
     </Message>
     <Message Id="51905" Name="51905">
-      <Struct Name="0">
-        <U64 Name="seq" />
-        <U64 Name="src" />
-      </Struct>
+      <String Name="0" />
     </Message>
     <Message Id="51906" Name="51906">
       <Struct Name="0">
@@ -22729,6 +22806,12 @@
     </Message>
     <Message Id="51907" Name="51907">
       <Struct Name="0">
+        <U64 Name="seq" />
+        <U64 Name="src" />
+      </Struct>
+    </Message>
+    <Message Id="51908" Name="51908">
+      <Struct Name="0">
         <Struct Name="0">
           <U64 Name="seq" />
           <U64 Name="src" />
@@ -22736,10 +22819,15 @@
         <String Name="1" />
       </Struct>
     </Message>
-    <Message Id="51908" Name="51908">
+    <Message Id="51909" Name="51909">
       <String Name="0" />
       <String Name="1" />
     </Message>
+    <Message Id="51910" Name="51910">
+      <U32 Name="0" />
+    </Message>
+    <Message Id="51911" Name="51911" />
+    <Message Id="51912" Name="51912" />
   </Protocol>
   <Protocol Name="0x1EA3BF43" Crc="0x1EA3BF43">
     <Message Id="52000" Name="52000">
@@ -26270,7 +26358,7 @@
     </Message>
     <Message Id="60005" Name="60005" />
   </Protocol>
-  <Protocol Name="0x8578DB35" Crc="0x8578DB35">
+  <Protocol Name="0x5CE78935" Crc="0x5CE78935">
     <Message Id="60100" Name="60100">
       <Struct Name="0">
         <Array Name="0" TypeName="Struct">
@@ -26292,6 +26380,7 @@
           <Struct Name="1">
             <U64 Name="0" />
             <U64 Name="1" />
+            <U64 Name="2" />
           </Struct>
           <U64 Name="2" />
           <U64 Name="3" />
@@ -26368,20 +26457,19 @@
           <Struct Name="3">
             <U64 Name="0" />
             <U64 Name="1" />
+            <U64 Name="2" />
           </Struct>
           <U64 Name="4" />
           <U64 Name="5" />
           <U64 Name="6" />
           <U64 Name="7" />
           <U64 Name="8" />
-          <U64 Name="9" />
-          <U64 Name="10" />
-          <Array Name="11" TypeName="U64" />
-          <Array Name="12" TypeName="U64" />
-          <U64 Name="13" />
+          <Array Name="9" TypeName="U64" />
+          <Array Name="10" TypeName="U64" />
+          <U64 Name="11" />
+          <U32 Name="12" />
+          <U32 Name="13" />
           <U32 Name="14" />
-          <U32 Name="15" />
-          <U32 Name="16" />
         </Array>
         <U64 Name="1" />
       </Struct>
@@ -26407,6 +26495,7 @@
           <Struct Name="1">
             <U64 Name="0" />
             <U64 Name="1" />
+            <U64 Name="2" />
           </Struct>
           <U64 Name="2" />
           <U64 Name="3" />
@@ -26606,7 +26695,7 @@
       <Bool Name="4" />
     </Message>
   </Protocol>
-  <Protocol Name="0x5CD15738" Crc="0x5CD15738">
+  <Protocol Name="0x382026DA" Crc="0x382026DA">
     <Message Id="60800" Name="60800">
       <U64 Name="0" />
     </Message>
@@ -26638,6 +26727,8 @@
       <U64 Name="0" />
       <U64 Name="1" />
       <U32 Name="2" />
+      <String Name="3" />
+      <U64 Name="4" />
     </Message>
     <Message Id="60808" Name="60808">
       <U64 Name="0" />
@@ -26645,7 +26736,7 @@
     </Message>
     <Message Id="60809" Name="60809" />
   </Protocol>
-  <Protocol Name="0x05BE342F" Crc="0x05BE342F">
+  <Protocol Name="0x71F94EF1" Crc="0x71F94EF1">
     <Message Id="60900" Name="60900">
       <Struct Name="0">
         <U64 Name="0" />
@@ -26693,9 +26784,8 @@
     <Message Id="60907" Name="60907">
       <U64 Name="0" />
       <U64 Name="1" />
-      <F32 Name="2" />
-      <U32 Name="3" />
-      <Bool Name="4" />
+      <Bool Name="2" />
+      <String Name="3" />
     </Message>
   </Protocol>
   <Protocol Name="0xE60AB657" Crc="0xE60AB657">
@@ -26904,7 +26994,7 @@
       </Struct>
     </Message>
   </Protocol>
-  <Protocol Name="0x1BCB37DC" Crc="0x1BCB37DC">
+  <Protocol Name="0x77FD43EE" Crc="0x77FD43EE">
     <Message Id="65100" Name="65100">
       <Array Name="0" TypeName="Struct">
         <Struct Name="0">
@@ -26913,11 +27003,12 @@
         <U64 Name="1" />
         <U64 Name="2" />
         <U64 Name="3" />
-        <Array Name="4" TypeName="U64" />
-        <U8 Name="5" />
+        <U64 Name="4" />
+        <Array Name="5" TypeName="U64" />
         <U8 Name="6" />
-        <Bool Name="7" />
-        <Array Name="8" TypeName="Struct">
+        <U8 Name="7" />
+        <Bool Name="8" />
+        <Array Name="9" TypeName="Struct">
           <String Name="0" />
           <String Name="1" />
         </Array>
@@ -26931,11 +27022,12 @@
         <U64 Name="1" />
         <U64 Name="2" />
         <U64 Name="3" />
-        <Array Name="4" TypeName="U64" />
-        <U8 Name="5" />
+        <U64 Name="4" />
+        <Array Name="5" TypeName="U64" />
         <U8 Name="6" />
-        <Bool Name="7" />
-        <Array Name="8" TypeName="Struct">
+        <U8 Name="7" />
+        <Bool Name="8" />
+        <Array Name="9" TypeName="Struct">
           <String Name="0" />
           <String Name="1" />
         </Array>
@@ -26947,7 +27039,7 @@
       </Array>
     </Message>
   </Protocol>
-  <Protocol Name="0x70E37EFB" Crc="0x70E37EFB">
+  <Protocol Name="0x136E71FF" Crc="0x136E71FF">
     <Message Id="65200" Name="65200">
       <Struct Name="0">
         <Struct Name="0">
@@ -26956,11 +27048,12 @@
         <U64 Name="1" />
         <U64 Name="2" />
         <U64 Name="3" />
-        <Array Name="4" TypeName="U64" />
-        <U8 Name="5" />
+        <U64 Name="4" />
+        <Array Name="5" TypeName="U64" />
         <U8 Name="6" />
-        <Bool Name="7" />
-        <Array Name="8" TypeName="Struct">
+        <U8 Name="7" />
+        <Bool Name="8" />
+        <Array Name="9" TypeName="Struct">
           <String Name="0" />
           <String Name="1" />
         </Array>
@@ -26989,7 +27082,7 @@
       </Array>
     </Message>
   </Protocol>
-  <Protocol Name="0x63FA6DC3" Crc="0x63FA6DC3">
+  <Protocol Name="0xDE84F223" Crc="0xDE84F223">
     <Message Id="65300" Name="65300">
       <Array Name="0" TypeName="Struct">
         <Array Name="0" TypeName="Struct">
@@ -27080,6 +27173,7 @@
           <U32 Name="6" />
           <U32 Name="7" />
           <Bool Name="8" />
+          <Bool Name="9" />
         </Array>
         <U64 Name="1" />
         <U8 Name="2" />
@@ -27107,6 +27201,7 @@
           <U32 Name="6" />
           <U32 Name="7" />
           <Bool Name="8" />
+          <Bool Name="9" />
         </Array>
         <U64 Name="1" />
         <U8 Name="2" />

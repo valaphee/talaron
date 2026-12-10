@@ -1,5 +1,7 @@
 [workspace]
 members = [
-    "research/proxy"
+    "research/proxy_bnet",
+    "research/proxy_instance",
+    "research/proxy_lobby",
 ]
 resolver = "3"

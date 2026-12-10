@@ -1,7 +1,10 @@
-use std::fmt;
 use std::ops::{Index, IndexMut};
+use std::{fmt, io};
+
+use bitstream_io::BitRead;
 
 use crate::FIELD;
+use crate::jam::schema::Field;
 
 pub mod schema;
 
@@ -206,4 +209,79 @@ impl fmt::Debug for Value {
             Self::Array(values) | Self::ArrayFixed(values) => values.fmt(f),
         }
     }
+}
+
+pub fn read(message: &schema::Message, reader: &mut impl BitRead) -> io::Result<Value> {
+    Ok(Value::Struct(read_fields(&message.fields, reader)?))
+}
+
+fn read_value(type_name: &str, field: &Field, reader: &mut impl BitRead) -> io::Result<Value> {
+    Ok(match type_name {
+        "Bool" => Value::Bool(reader.read_bit()?),
+        "U8" => Value::U8(reader.read_to()?),
+        "U16" => Value::U16(reader.read_to()?),
+        "U32" => Value::U32(reader.read_to()?),
+        "U64" => Value::U64(reader.read_to()?),
+        "F32" => Value::F32(reader.read_to()?),
+        "F64" => Value::F64(reader.read_to()?),
+        "String" => {
+            let size = if reader.read_bit()? {
+                reader.read_unsigned::<11, u16>()? as usize
+            } else {
+                0
+            };
+
+            let bytes = (0..size)
+                .map(|_| reader.read_to::<u8>())
+                .collect::<io::Result<Vec<_>>>()?;
+
+            Value::String(String::from_utf8_lossy(&bytes).into_owned())
+        }
+        "Struct" => Value::Struct(read_fields(&field.fields, reader)?),
+        "Object" => {
+            reader.byte_align();
+            let size = reader.read_to::<u32>()? as usize;
+
+            Value::Object(reader.read_to_vec(size)?)
+        }
+        "Array" => {
+            let size = if field.size != 0 {
+                field.size
+            } else if !reader.read_bit()? {
+                0
+            } else if reader.read_bit()? {
+                reader.read_unsigned::<8, u16>()? as usize
+            } else {
+                todo!()
+            };
+
+            let type_name = field
+                .type_name
+                .as_deref()
+                .ok_or(io::ErrorKind::InvalidData)?;
+
+            let values = (0..size)
+                .map(|_| read_value(type_name, field, reader))
+                .collect::<io::Result<Vec<_>>>()?;
+
+            if field.size == 0 {
+                Value::Array(values)
+            } else {
+                Value::ArrayFixed(values)
+            }
+        }
+        _ => return Err(io::ErrorKind::InvalidData.into()),
+    })
+}
+
+fn read_fields(fields: &[Field], reader: &mut impl BitRead) -> io::Result<Vec<(String, Value)>> {
+    fields
+        .iter()
+        .map(|field| {
+            Ok((
+                field.name.clone(),
+                read_value(&field.r#type, field, reader)?,
+            ))
+        })
+        .collect()
 }
