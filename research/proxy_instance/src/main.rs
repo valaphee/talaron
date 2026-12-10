@@ -1,14 +1,13 @@
-use std::fs;
 use std::net::SocketAddr;
 use std::os::fd::{FromRawFd as _, OwnedFd};
 use std::time::Instant;
 
 use aes_gcm::aead::consts::U12;
-use aes_gcm::aead::{AeadInOut, KeyInit};
+use aes_gcm::aead::{AeadInOut as _, KeyInit as _};
 use aes_gcm::aes::Aes256;
 use aes_gcm::{AesGcm, Nonce};
 use anstyle::{AnsiColor, Color, Style};
-use bitstream_io::{BitRead, BitReader, LittleEndian};
+use bitstream_io::{BitRead as _, BitReader, LittleEndian};
 use tokio::net::UdpSocket;
 
 mod input;
@@ -19,6 +18,10 @@ type Cipher = AesGcm<Aes256, U12, U12>;
 const FIELD: Style = Style::new().fg_color(Some(Color::Ansi(AnsiColor::BrightMagenta)));
 const C2S: Style = Style::new().fg_color(Some(Color::Ansi(AnsiColor::BrightGreen)));
 const S2C: Style = Style::new().fg_color(Some(Color::Ansi(AnsiColor::BrightRed)));
+
+const SYN: u8 = 1 << 0;
+const ACK: u8 = 1 << 1;
+const FIN: u8 = 1 << 2;
 
 #[tokio::main]
 async fn main() {
@@ -37,7 +40,7 @@ async fn main() {
 
     let server = UdpSocket::bind("0.0.0.0:0").await.unwrap();
 
-    let protocols = jam::schema::parse(&fs::read_to_string("research/jam.xml").unwrap());
+    let protocols = jam::schema::parse(&std::fs::read_to_string("research/jam.xml").unwrap());
 
     let channels = [
         "ClientInInstance",
@@ -165,8 +168,16 @@ async fn main() {
                     }
                 }
 
-                if !from_server && let Some(input) = input::read(&mut reader).unwrap() {
-                    println!("{:?}", input.frames.last().unwrap());
+                if from_server {
+                    if reader.read_bit().unwrap() {
+                        reader.read_unsigned::<18, u32>().unwrap()
+                    } else if reader.read_bit().unwrap() {
+                        reader.read_unsigned::<24, u32>().unwrap()
+                    } else {
+                        reader.read_unsigned::<32, u32>().unwrap()
+                    };
+                } else {
+                    input::read(&mut reader).unwrap();
                 }
             }
         }
@@ -178,6 +189,10 @@ async fn main() {
         } else {
             server.send_to(buf, server_addr).await.unwrap();
         }
+
+        if header[32] & FIN != 0 {
+            break;
+        }
     }
 }
 
@@ -186,6 +201,10 @@ fn nonce(salt: &[u8; 8], seq: u32) -> Nonce<U12> {
     nonce[..8].copy_from_slice(salt);
     nonce[8..].copy_from_slice(&seq.to_le_bytes());
     nonce
+}
+
+fn hex(bytes: &[u8]) -> String {
+    bytes.iter().map(|byte| format!("{byte:02x}")).collect()
 }
 
 fn key<const N: usize>(value: &str) -> [u8; N] {

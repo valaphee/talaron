@@ -4,7 +4,6 @@ use std::{fmt, io};
 use bitstream_io::BitRead;
 
 use crate::FIELD;
-use crate::jam::schema::Field;
 
 pub mod schema;
 
@@ -215,7 +214,11 @@ pub fn read(message: &schema::Message, reader: &mut impl BitRead) -> io::Result<
     Ok(Value::Struct(read_fields(&message.fields, reader)?))
 }
 
-fn read_value(type_name: &str, field: &Field, reader: &mut impl BitRead) -> io::Result<Value> {
+fn read_value(
+    type_name: &str,
+    field: &schema::Field,
+    reader: &mut impl BitRead,
+) -> io::Result<Value> {
     Ok(match type_name {
         "Bool" => Value::Bool(reader.read_bit()?),
         "U8" => Value::U8(reader.read_to()?),
@@ -274,7 +277,10 @@ fn read_value(type_name: &str, field: &Field, reader: &mut impl BitRead) -> io::
     })
 }
 
-fn read_fields(fields: &[Field], reader: &mut impl BitRead) -> io::Result<Vec<(String, Value)>> {
+fn read_fields(
+    fields: &[schema::Field],
+    reader: &mut impl BitRead,
+) -> io::Result<Vec<(String, Value)>> {
     fields
         .iter()
         .map(|field| {

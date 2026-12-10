@@ -1,18 +1,17 @@
 use std::collections::HashMap;
-use std::fs::{self, File};
-use std::io::BufReader;
+use std::fs::File;
 use std::net::SocketAddr;
+use std::os::fd::OwnedFd;
 use std::sync::Arc;
 use std::time::Instant;
 
 use anstyle::{AnsiColor, Color, Style};
-use futures_util::{SinkExt, StreamExt};
+use futures_util::{SinkExt as _, StreamExt as _};
 use prost_reflect::{DescriptorPool, DynamicMessage};
 use tokio::net::{TcpListener, TcpStream};
-use tokio::process::Command;
 use tokio_rustls::{TlsAcceptor, rustls};
 use tokio_tungstenite::tungstenite::Message;
-use tokio_tungstenite::tungstenite::client::IntoClientRequest;
+use tokio_tungstenite::tungstenite::client::IntoClientRequest as _;
 use tokio_tungstenite::tungstenite::handshake::server::{Request, Response};
 use tokio_tungstenite::{accept_hdr_async, client_async_tls};
 
@@ -31,10 +30,12 @@ async fn main() {
         let mut config = rustls::ServerConfig::builder()
             .with_no_client_auth()
             .with_single_cert(
-                rustls_pemfile::certs(&mut BufReader::new(File::open("fullchain.pem").unwrap()))
-                    .collect::<Result<Vec<_>, _>>()
-                    .unwrap(),
-                rustls_pemfile::private_key(&mut BufReader::new(
+                rustls_pemfile::certs(&mut std::io::BufReader::new(
+                    File::open("fullchain.pem").unwrap(),
+                ))
+                .collect::<Result<Vec<_>, _>>()
+                .unwrap(),
+                rustls_pemfile::private_key(&mut std::io::BufReader::new(
                     File::open("privkey.pem").unwrap(),
                 ))
                 .unwrap()
@@ -47,7 +48,7 @@ async fn main() {
     }));
 
     let pool = DescriptorPool::decode(
-        fs::read("research/proto/descriptors.pb")
+        std::fs::read("research/proto/descriptors.pb")
             .unwrap()
             .as_slice(),
     )
@@ -131,7 +132,7 @@ async fn main() {
 
         if let Message::Binary(bytes) = &message {
             let (length, bytes) = bytes.split_first_chunk::<2>().unwrap();
-            let (header, message) = bytes.split_at(u16::from_be_bytes(*length).into());
+            let (header, payload) = bytes.split_at(u16::from_be_bytes(*length).into());
 
             let header = DynamicMessage::decode(header_type.clone(), header).unwrap();
 
@@ -186,7 +187,7 @@ async fn main() {
                     } else {
                         method.input()
                     },
-                    message,
+                    payload,
                 )
                 .unwrap();
 
@@ -256,23 +257,34 @@ async fn main() {
                         }
                     }
 
+                    let host = host.unwrap().to_owned();
+                    let cid = cid.unwrap().to_string();
                     let [k0, k1, k2, k3] = keys.map(Option::unwrap);
 
-                    Command::new(
-                        std::env::current_exe()
-                            .unwrap()
-                            .with_file_name("proxy_lobby"),
-                    )
-                    .args([
-                        host.unwrap().to_string(),
-                        cid.unwrap().to_string(),
-                        hex(&k0),
-                        hex(&k1),
-                        hex(&k2),
-                        hex(&k3),
-                    ])
-                    .spawn()
-                    .unwrap();
+                    let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
+                    let addr = listener.local_addr().unwrap();
+                    redirect("-I", host, addr.port());
+                    tokio::spawn(async move {
+                        let (socket, _) = listener.accept().await.unwrap();
+                        redirect("-D", host, addr.port());
+
+                        tokio::process::Command::new(
+                            std::env::current_exe()
+                                .unwrap()
+                                .with_file_name("proxy_lobby"),
+                        )
+                        .args([
+                            host.to_string(),
+                            cid,
+                            hex(&k0),
+                            hex(&k1),
+                            hex(&k2),
+                            hex(&k3),
+                        ])
+                        .stdin(OwnedFd::from(socket.into_std().unwrap()))
+                        .spawn()
+                        .unwrap();
+                    });
                 }
             }
         }
@@ -303,4 +315,29 @@ fn fnv1a(name: &str) -> u32 {
     name.bytes().fold(0x811C9DC5u32, |hash, byte| {
         (hash ^ u32::from(byte)).wrapping_mul(0x01000193)
     })
+}
+
+fn redirect(action: &str, server: SocketAddr, port: u16) {
+    assert!(
+        std::process::Command::new("iptables")
+            .args([
+                "-t",
+                "nat",
+                action,
+                "OUTPUT",
+                "-p",
+                "tcp",
+                "-d",
+                &server.ip().to_string(),
+                "--dport",
+                &server.port().to_string(),
+                "-j",
+                "REDIRECT",
+                "--to-ports",
+                &port.to_string(),
+            ])
+            .status()
+            .unwrap()
+            .success()
+    );
 }

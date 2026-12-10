@@ -12,7 +12,7 @@ pub struct Input {
 
 #[derive(Debug, Clone)]
 pub struct InputFrame {
-    pub number: u32,
+    pub _0: u32,
     pub r#move: [i8; 2],
     pub look: [i8; 2],
     pub rotx: i16,
@@ -51,10 +51,13 @@ pub fn read(reader: &mut impl BitRead) -> io::Result<Option<Input>> {
     let frame_count = reader.read_to::<u8>()?;
 
     let mut frames = Vec::with_capacity(frame_count as usize);
-    frames.push(read_frame(reader)?);
 
-    for _ in 1..frame_count {
-        frames.push(read_frame_delta(reader, frames.last().unwrap())?);
+    if frame_count != 0 {
+        frames.push(read_frame(reader)?);
+
+        for _ in 1..frame_count {
+            frames.push(read_frame_delta(reader, frames.last().unwrap())?);
+        }
     }
 
     Ok(Some(Input { _0, _1, frames }))
@@ -62,7 +65,7 @@ pub fn read(reader: &mut impl BitRead) -> io::Result<Option<Input>> {
 
 fn read_frame(reader: &mut impl BitRead) -> io::Result<InputFrame> {
     Ok(InputFrame {
-        number: reader.read_to()?,
+        _0: reader.read_to()?,
         r#move: read_axes(reader, [0, 0])?,
         look: read_axes(reader, [0, 0])?,
         rotx: reader.read_to()?,
@@ -76,7 +79,7 @@ fn read_frame(reader: &mut impl BitRead) -> io::Result<InputFrame> {
 fn read_frame_delta(reader: &mut impl BitRead, frame: &InputFrame) -> io::Result<InputFrame> {
     let mut frame = frame.clone();
 
-    frame.number = frame.number.wrapping_add(if reader.read_bit()? {
+    frame._0 = frame._0.wrapping_add(if reader.read_bit()? {
         if reader.read_bit()? {
             reader.read::<2, u32>()?
         } else if reader.read_bit()? {

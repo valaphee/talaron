@@ -1,7 +1,5 @@
-use std::fs;
 use std::net::{SocketAddr, UdpSocket};
-use std::os::fd::OwnedFd;
-use std::process::Command;
+use std::os::fd::{FromRawFd, OwnedFd};
 use std::time::Instant;
 
 use anstyle::{AnsiColor, Color, Style};
@@ -13,7 +11,7 @@ use panama::cipher::{KeyIvInit, StreamCipher};
 use sha1::{Digest as _, Sha1};
 use sha2::Sha256;
 use tokio::io::{AsyncReadExt as _, AsyncWriteExt as _};
-use tokio::net::{TcpListener, TcpStream};
+use tokio::net::TcpStream;
 
 use crate::codec::{Codec, Framed};
 use crate::jam::Value;
@@ -33,18 +31,11 @@ async fn main() {
     let cid: u64 = args[1].parse().unwrap();
     let keys: [[u8; 64]; 4] = std::array::from_fn(|i| key(&args[i + 2]));
 
-    let protocols = jam::schema::parse(&fs::read_to_string("research/jam.xml").unwrap());
+    let protocols = jam::schema::parse(&std::fs::read_to_string("research/jam.xml").unwrap());
 
-    let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
-
-    let addr = listener.local_addr().unwrap();
-    redirect("-I", server_addr, addr.port());
-
-    let (mut client, _) = listener.accept().await.unwrap();
-
-    redirect("-D", server_addr, addr.port());
-
-    drop(listener);
+    let client = std::net::TcpStream::from(unsafe { OwnedFd::from_raw_fd(0) });
+    client.set_nonblocking(true).unwrap();
+    let mut client = TcpStream::from_std(client).unwrap();
 
     let start = Instant::now();
 
@@ -293,31 +284,6 @@ fn pow(challenge: &[u8], difficulty: u32) -> u64 {
     }
 
     unreachable!()
-}
-
-fn redirect(action: &str, server: SocketAddr, port: u16) {
-    assert!(
-        Command::new("iptables")
-            .args([
-                "-t",
-                "nat",
-                action,
-                "OUTPUT",
-                "-p",
-                "tcp",
-                "-d",
-                &server.ip().to_string(),
-                "--dport",
-                &server.port().to_string(),
-                "-j",
-                "REDIRECT",
-                "--to-ports",
-                &port.to_string(),
-            ])
-            .status()
-            .unwrap()
-            .success()
-    );
 }
 
 async fn forward<const N: usize>(src: &mut TcpStream, dst: &mut TcpStream) -> [u8; N] {
