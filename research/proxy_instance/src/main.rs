@@ -1,17 +1,16 @@
 use std::net::SocketAddr;
 use std::os::fd::{FromRawFd as _, OwnedFd};
-use std::time::Instant;
 
 use aes_gcm::aead::consts::U12;
 use aes_gcm::aead::{AeadInOut as _, KeyInit as _};
 use aes_gcm::aes::Aes256;
 use aes_gcm::{AesGcm, Nonce};
 use anstyle::{AnsiColor, Color, Style};
-use bitstream_io::{BitRead as _, BitReader, LittleEndian};
 use tokio::net::UdpSocket;
 
-mod input;
+mod client;
 mod jam;
+mod server;
 
 type Cipher = AesGcm<Aes256, U12, U12>;
 
@@ -48,6 +47,12 @@ async fn main() {
         "ClientInCombat",
         "ClientInVoice",
         "ClientInStats",
+        "ClientOutCheats",
+        "0xCEED7F6A",
+        "0x537588A1",
+        "ClientOutPvP",
+        "ClientOutStats",
+        "ClientOutSpectate",
     ]
     .map(|name| {
         protocols
@@ -62,8 +67,6 @@ async fn main() {
     let mut client_addr = None;
     let mut client_buf = vec![0u8; 65_535];
     let mut server_buf = vec![0u8; 65_535];
-
-    let start = Instant::now();
 
     loop {
         let (packet, buf, from_server) = tokio::select! {
@@ -100,84 +103,15 @@ async fn main() {
             .unwrap();
 
         if conn & 0xF == 1 {
-            let decompressed;
-
-            let data = if from_server {
-                let data = &payload[4..];
-
-                if data.starts_with(&[0x28, 0xB5, 0x2F, 0xFD]) {
-                    let len = u16::from_le_bytes(payload[..2].try_into().unwrap()) as usize;
-
-                    decompressed = zstd::stream::decode_all(&data[..len]).unwrap();
-                    decompressed.as_slice()
-                } else {
-                    data
+            if from_server {
+                let packet = server::read(&payload[..], &channels);
+                if false {
+                    println!("{:?}", packet);
                 }
             } else {
-                payload.as_slice()
-            };
-
-            'decode: {
-                let mut reader = BitReader::endian(data, LittleEndian);
-
-                if from_server {
-                    if reader.read_bit().unwrap() {
-                        reader.read_unsigned::<18, u32>().unwrap()
-                    } else if reader.read_bit().unwrap() {
-                        reader.read_unsigned::<24, u32>().unwrap()
-                    } else {
-                        reader.read_unsigned::<32, u32>().unwrap()
-                    };
-                }
-
-                if reader.read_bit().unwrap() {
-                    let reliable = reader.read_unsigned::<4, u8>().unwrap();
-                    let unreliable = reader.read_unsigned::<4, u8>().unwrap();
-
-                    for index in 0..reliable + unreliable {
-                        if index < reliable {
-                            reader.read_unsigned::<32, u32>().unwrap();
-                        }
-
-                        let channel = reader.read_unsigned::<8, u8>().unwrap();
-                        let message_type = reader.read_unsigned::<8, u8>().unwrap();
-
-                        let protocol = channels[channel as usize];
-                        let message_type = &protocol.messages[message_type as usize];
-
-                        if matches!(message_type.id, 25000..=25002) {
-                            break 'decode;
-                        }
-
-                        let message = jam::read(message_type, &mut reader).unwrap();
-
-                        if false {
-                            println!(
-                                "[{:9.3}] {} {} {} {:?}",
-                                start.elapsed().as_secs_f64(),
-                                if from_server {
-                                    format!("{S2C}S → C{S2C:#}")
-                                } else {
-                                    format!("{C2S}C → S{C2S:#}")
-                                },
-                                protocol.name,
-                                message_type.name,
-                                message,
-                            );
-                        }
-                    }
-                }
-
-                if from_server {
-                    if reader.read_bit().unwrap() {
-                        reader.read_unsigned::<18, u32>().unwrap()
-                    } else if reader.read_bit().unwrap() {
-                        reader.read_unsigned::<24, u32>().unwrap()
-                    } else {
-                        reader.read_unsigned::<32, u32>().unwrap()
-                    };
-                } else {
-                    input::read(&mut reader).unwrap();
+                let packet = client::read(&payload[..], &channels);
+                if false {
+                    println!("{:?}", packet);
                 }
             }
         }

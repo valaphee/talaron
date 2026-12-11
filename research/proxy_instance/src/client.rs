@@ -1,17 +1,20 @@
-use std::io;
+use std::io::Result;
 
 use bitflags::bitflags;
-use bitstream_io::BitRead;
+use bitstream_io::{BitRead, BitReader, LittleEndian};
+
+use crate::{C2S, jam};
 
 #[derive(Debug)]
-pub struct Input {
-    pub _0: u16,
-    pub _1: u8,
-    pub frames: Vec<InputFrame>,
+pub struct Packet {
+    pub _0: u32,
+    pub _1: u16,
+    pub _2: u8,
+    pub inputs: Vec<Input>,
 }
 
 #[derive(Debug, Clone)]
-pub struct InputFrame {
+pub struct Input {
     pub _0: u32,
     pub r#move: [i8; 2],
     pub look: [i8; 2],
@@ -39,32 +42,59 @@ bitflags! {
     }
 }
 
-pub fn read(reader: &mut impl BitRead) -> io::Result<Option<Input>> {
+pub fn read(buf: &[u8], channels: &[&jam::schema::Protocol]) -> Result<Option<Packet>> {
+    let mut reader = BitReader::<_, LittleEndian>::new(buf);
+
+    if reader.read_bit()? {
+        let reliable = reader.read::<4, u8>()?;
+        let unreliable = reader.read::<4, u8>()?;
+
+        for index in 0..reliable + unreliable {
+            if index < reliable {
+                reader.read::<32, u32>()?;
+            }
+
+            let channel = reader.read::<8, u8>()?;
+            let message_type = reader.read::<8, u8>()?;
+
+            let protocol = channels[channel as usize];
+            let message_type = &protocol.messages[message_type as usize];
+
+            let message = jam::read(message_type, &mut reader)?;
+
+            if false {
+                println!(
+                    "{C2S}C → S{C2S:#} {} {} {:?}",
+                    protocol.name, message_type.name, message,
+                );
+            }
+        }
+    }
+
     if !reader.read_bit()? {
         return Ok(None);
     }
 
-    reader.read_to::<u32>()?;
-
     let _0 = reader.read_to()?;
     let _1 = reader.read_to()?;
-    let frame_count = reader.read_to::<u8>()?;
+    let _2 = reader.read_to()?;
+    let input_count = reader.read_to::<u8>()?;
 
-    let mut frames = Vec::with_capacity(frame_count as usize);
+    let mut inputs = Vec::with_capacity(input_count as usize);
 
-    if frame_count != 0 {
-        frames.push(read_frame(reader)?);
+    if input_count != 0 {
+        inputs.push(read_input(&mut reader)?);
 
-        for _ in 1..frame_count {
-            frames.push(read_frame_delta(reader, frames.last().unwrap())?);
+        for _ in 1..input_count {
+            inputs.push(read_input_delta(&mut reader, inputs.last().unwrap())?);
         }
     }
 
-    Ok(Some(Input { _0, _1, frames }))
+    Ok(Some(Packet { _0, _1, _2, inputs }))
 }
 
-fn read_frame(reader: &mut impl BitRead) -> io::Result<InputFrame> {
-    Ok(InputFrame {
+fn read_input(reader: &mut impl BitRead) -> Result<Input> {
+    Ok(Input {
         _0: reader.read_to()?,
         r#move: read_axes(reader, [0, 0])?,
         look: read_axes(reader, [0, 0])?,
@@ -76,10 +106,10 @@ fn read_frame(reader: &mut impl BitRead) -> io::Result<InputFrame> {
     })
 }
 
-fn read_frame_delta(reader: &mut impl BitRead, frame: &InputFrame) -> io::Result<InputFrame> {
-    let mut frame = frame.clone();
+fn read_input_delta(reader: &mut impl BitRead, input: &Input) -> Result<Input> {
+    let mut input = input.clone();
 
-    frame._0 = frame._0.wrapping_add(if reader.read_bit()? {
+    input._0 = input._0.wrapping_add(if reader.read_bit()? {
         if reader.read_bit()? {
             reader.read::<2, u32>()?
         } else if reader.read_bit()? {
@@ -92,14 +122,14 @@ fn read_frame_delta(reader: &mut impl BitRead, frame: &InputFrame) -> io::Result
     });
 
     if !reader.read_bit()? {
-        return Ok(frame);
+        return Ok(input);
     }
 
-    frame.r#move = read_axes(reader, frame.r#move)?;
-    frame.look = read_axes(reader, frame.look)?;
+    input.r#move = read_axes(reader, input.r#move)?;
+    input.look = read_axes(reader, input.look)?;
 
     if reader.read_bit()? {
-        frame.rotx = frame.rotx.wrapping_add(if reader.read_bit()? {
+        input.rotx = input.rotx.wrapping_add(if reader.read_bit()? {
             reader.read::<8, i16>()?
         } else if reader.read_bit()? {
             reader.read::<10, i16>()?
@@ -109,7 +139,7 @@ fn read_frame_delta(reader: &mut impl BitRead, frame: &InputFrame) -> io::Result
     }
 
     if reader.read_bit()? {
-        frame.roty = frame.roty.wrapping_add(if reader.read_bit()? {
+        input.roty = input.roty.wrapping_add(if reader.read_bit()? {
             reader.read::<8, i16>()?
         } else if reader.read_bit()? {
             reader.read::<10, i16>()?
@@ -119,7 +149,7 @@ fn read_frame_delta(reader: &mut impl BitRead, frame: &InputFrame) -> io::Result
     }
 
     if reader.read_bit()? {
-        frame._7 = frame._7.wrapping_add(if reader.read_bit()? {
+        input._7 = input._7.wrapping_add(if reader.read_bit()? {
             reader.read::<5, u16>()?
         } else if reader.read_bit()? {
             reader.read::<8, u16>()?
@@ -129,17 +159,17 @@ fn read_frame_delta(reader: &mut impl BitRead, frame: &InputFrame) -> io::Result
     }
 
     if reader.read_bit()? {
-        frame.buttons = Buttons::from_bits_retain(reader.read::<24, u32>()?);
+        input.buttons = Buttons::from_bits_retain(reader.read::<24, u32>()?);
     }
 
     if reader.read_bit()? {
-        frame._6 = reader.read_to()?;
+        input._6 = reader.read_to()?;
     }
 
-    Ok(frame)
+    Ok(input)
 }
 
-fn read_axes(reader: &mut impl BitRead, last: [i8; 2]) -> io::Result<[i8; 2]> {
+fn read_axes(reader: &mut impl BitRead, last: [i8; 2]) -> Result<[i8; 2]> {
     if !reader.read_bit()? {
         return Ok(last);
     }
