@@ -11,9 +11,13 @@ pub mod schema;
 pub enum Value {
     Bool(bool),
     U8(u8),
+    S8(i8),
     U16(u16),
+    S16(i16),
     U32(u32),
+    S32(i32),
     U64(u64),
+    S64(i64),
     F32(f32),
     F64(f64),
     String(String),
@@ -52,6 +56,20 @@ impl Value {
         value
     }
 
+    pub fn as_i8(&self) -> i8 {
+        let Self::S8(value) = self else {
+            panic!();
+        };
+        *value
+    }
+
+    pub fn as_i8_mut(&mut self) -> &mut i8 {
+        let Self::S8(value) = self else {
+            panic!();
+        };
+        value
+    }
+
     pub fn as_u16(&self) -> u16 {
         let Self::U16(value) = self else {
             panic!();
@@ -61,6 +79,20 @@ impl Value {
 
     pub fn as_u16_mut(&mut self) -> &mut u16 {
         let Self::U16(value) = self else {
+            panic!();
+        };
+        value
+    }
+
+    pub fn as_i16(&self) -> i16 {
+        let Self::S16(value) = self else {
+            panic!();
+        };
+        *value
+    }
+
+    pub fn as_i16_mut(&mut self) -> &mut i16 {
+        let Self::S16(value) = self else {
             panic!();
         };
         value
@@ -80,6 +112,20 @@ impl Value {
         value
     }
 
+    pub fn as_i32(&self) -> i32 {
+        let Self::S32(value) = self else {
+            panic!();
+        };
+        *value
+    }
+
+    pub fn as_i32_mut(&mut self) -> &mut i32 {
+        let Self::S32(value) = self else {
+            panic!();
+        };
+        value
+    }
+
     pub fn as_u64(&self) -> u64 {
         let Self::U64(value) = self else {
             panic!();
@@ -89,6 +135,20 @@ impl Value {
 
     pub fn as_u64_mut(&mut self) -> &mut u64 {
         let Self::U64(value) = self else {
+            panic!();
+        };
+        value
+    }
+
+    pub fn as_i64(&self) -> i64 {
+        let Self::S64(value) = self else {
+            panic!();
+        };
+        *value
+    }
+
+    pub fn as_i64_mut(&mut self) -> &mut i64 {
+        let Self::S64(value) = self else {
             panic!();
         };
         value
@@ -186,9 +246,13 @@ impl fmt::Debug for Value {
         match self {
             Self::Bool(value) => value.fmt(f),
             Self::U8(value) => value.fmt(f),
+            Self::S8(value) => value.fmt(f),
             Self::U16(value) => value.fmt(f),
+            Self::S16(value) => value.fmt(f),
             Self::U32(value) => value.fmt(f),
+            Self::S32(value) => value.fmt(f),
             Self::U64(value) => value.fmt(f),
+            Self::S64(value) => value.fmt(f),
             Self::F32(value) => value.fmt(f),
             Self::F64(value) => value.fmt(f),
             Self::String(value) => value.fmt(f),
@@ -221,8 +285,11 @@ pub fn write(value: &Value, buf: &mut impl Write) -> io::Result<()> {
 fn write_value(value: &Value, writer: &mut impl BitWrite) -> io::Result<()> {
     match value {
         Value::Bool(value) => writer.write_bit(*value),
-
         Value::U8(value) => {
+            writer.byte_align().unwrap();
+            writer.write_from(*value)
+        }
+        Value::S8(value) => {
             writer.byte_align().unwrap();
             writer.write_from(*value)
         }
@@ -230,11 +297,23 @@ fn write_value(value: &Value, writer: &mut impl BitWrite) -> io::Result<()> {
             writer.byte_align().unwrap();
             writer.write_from(*value)
         }
+        Value::S16(value) => {
+            writer.byte_align().unwrap();
+            writer.write_from(*value)
+        }
         Value::U32(value) => {
             writer.byte_align().unwrap();
             writer.write_from(*value)
         }
+        Value::S32(value) => {
+            writer.byte_align().unwrap();
+            writer.write_from(*value)
+        }
         Value::U64(value) => {
+            writer.byte_align().unwrap();
+            writer.write_from(*value)
+        }
+        Value::S64(value) => {
             writer.byte_align().unwrap();
             writer.write_from(*value)
         }
@@ -290,17 +369,33 @@ fn read_value(
             reader.byte_align();
             Value::U8(reader.read_to()?)
         }
+        "S8" => {
+            reader.byte_align();
+            Value::S8(reader.read_to()?)
+        }
         "U16" => {
             reader.byte_align();
             Value::U16(reader.read_to()?)
+        }
+        "S16" => {
+            reader.byte_align();
+            Value::S16(reader.read_to()?)
         }
         "U32" => {
             reader.byte_align();
             Value::U32(reader.read_to()?)
         }
+        "S32" => {
+            reader.byte_align();
+            Value::S32(reader.read_to()?)
+        }
         "U64" => {
             reader.byte_align();
             Value::U64(reader.read_to()?)
+        }
+        "S64" => {
+            reader.byte_align();
+            Value::S64(reader.read_to()?)
         }
         "F32" => {
             reader.byte_align();

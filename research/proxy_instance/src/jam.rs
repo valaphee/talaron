@@ -10,9 +10,13 @@ pub mod schema;
 pub enum Value {
     Bool(bool),
     U8(u8),
+    S8(i8),
     U16(u16),
+    S16(i16),
     U32(u32),
+    S32(i32),
     U64(u64),
+    S64(i64),
     F32(f32),
     F64(f64),
     String(String),
@@ -51,6 +55,20 @@ impl Value {
         value
     }
 
+    pub fn as_i8(&self) -> i8 {
+        let Self::S8(value) = self else {
+            panic!();
+        };
+        *value
+    }
+
+    pub fn as_i8_mut(&mut self) -> &mut i8 {
+        let Self::S8(value) = self else {
+            panic!();
+        };
+        value
+    }
+
     pub fn as_u16(&self) -> u16 {
         let Self::U16(value) = self else {
             panic!();
@@ -60,6 +78,20 @@ impl Value {
 
     pub fn as_u16_mut(&mut self) -> &mut u16 {
         let Self::U16(value) = self else {
+            panic!();
+        };
+        value
+    }
+
+    pub fn as_i16(&self) -> i16 {
+        let Self::S16(value) = self else {
+            panic!();
+        };
+        *value
+    }
+
+    pub fn as_i16_mut(&mut self) -> &mut i16 {
+        let Self::S16(value) = self else {
             panic!();
         };
         value
@@ -79,6 +111,20 @@ impl Value {
         value
     }
 
+    pub fn as_i32(&self) -> i32 {
+        let Self::S32(value) = self else {
+            panic!();
+        };
+        *value
+    }
+
+    pub fn as_i32_mut(&mut self) -> &mut i32 {
+        let Self::S32(value) = self else {
+            panic!();
+        };
+        value
+    }
+
     pub fn as_u64(&self) -> u64 {
         let Self::U64(value) = self else {
             panic!();
@@ -88,6 +134,20 @@ impl Value {
 
     pub fn as_u64_mut(&mut self) -> &mut u64 {
         let Self::U64(value) = self else {
+            panic!();
+        };
+        value
+    }
+
+    pub fn as_i64(&self) -> i64 {
+        let Self::S64(value) = self else {
+            panic!();
+        };
+        *value
+    }
+
+    pub fn as_i64_mut(&mut self) -> &mut i64 {
+        let Self::S64(value) = self else {
             panic!();
         };
         value
@@ -185,9 +245,13 @@ impl fmt::Debug for Value {
         match self {
             Self::Bool(value) => value.fmt(f),
             Self::U8(value) => value.fmt(f),
+            Self::S8(value) => value.fmt(f),
             Self::U16(value) => value.fmt(f),
+            Self::S16(value) => value.fmt(f),
             Self::U32(value) => value.fmt(f),
+            Self::S32(value) => value.fmt(f),
             Self::U64(value) => value.fmt(f),
+            Self::S64(value) => value.fmt(f),
             Self::F32(value) => value.fmt(f),
             Self::F64(value) => value.fmt(f),
             Self::String(value) => value.fmt(f),
@@ -222,9 +286,13 @@ fn read_value(
     Ok(match type_name {
         "Bool" => Value::Bool(reader.read_bit()?),
         "U8" => Value::U8(reader.read_to()?),
+        "S8" => Value::S8(reader.read_to()?),
         "U16" => Value::U16(reader.read_to()?),
+        "S16" => Value::S16(reader.read_to()?),
         "U32" => Value::U32(reader.read_to()?),
+        "S32" => Value::S32(reader.read_to()?),
         "U64" => Value::U64(reader.read_to()?),
+        "S64" => Value::S64(reader.read_to()?),
         "F32" => Value::F32(reader.read_to()?),
         "F64" => Value::F64(reader.read_to()?),
         "String" => {
