@@ -104,15 +104,9 @@ async fn main() {
 
         if conn & 0xF == 1 {
             if from_server {
-                let packet = server::read(&payload[..], &channels);
-                if false {
-                    println!("{:?}", packet);
-                }
+                let packet = server::read(&channels, &payload[..]);
             } else {
-                let packet = client::read(&payload[..], &channels);
-                if false {
-                    println!("{:?}", packet);
-                }
+                let packet = client::read(&channels, &payload[..]);
             }
         }
 

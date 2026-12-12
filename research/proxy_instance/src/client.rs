@@ -10,12 +10,12 @@ pub struct Packet {
     pub _0: u32,
     pub _1: u16,
     pub _2: u8,
-    pub inputs: Vec<Input>,
+    pub commands: Vec<Command>,
 }
 
 #[derive(Debug, Clone)]
-pub struct Input {
-    pub _0: u32,
+pub struct Command {
+    pub frame: u32,
     pub r#move: [i8; 2],
     pub look: [i8; 2],
     pub rotx: i16,
@@ -42,7 +42,7 @@ bitflags! {
     }
 }
 
-pub fn read(buf: &[u8], channels: &[&jam::schema::Protocol]) -> Result<Option<Packet>> {
+pub fn read(channels: &[&jam::schema::Protocol], buf: &[u8]) -> Result<Option<Packet>> {
     let mut reader = BitReader::<_, LittleEndian>::new(buf);
 
     if reader.read_bit()? {
@@ -78,24 +78,27 @@ pub fn read(buf: &[u8], channels: &[&jam::schema::Protocol]) -> Result<Option<Pa
     let _0 = reader.read_to()?;
     let _1 = reader.read_to()?;
     let _2 = reader.read_to()?;
-    let input_count = reader.read_to::<u8>()?;
 
-    let mut inputs = Vec::with_capacity(input_count as usize);
-
-    if input_count != 0 {
-        inputs.push(read_input(&mut reader)?);
-
-        for _ in 1..input_count {
-            inputs.push(read_input_delta(&mut reader, inputs.last().unwrap())?);
+    let command_count = reader.read_to::<u8>()?;
+    let mut commands = Vec::with_capacity(command_count as usize);
+    if command_count != 0 {
+        commands.push(read_command(&mut reader)?);
+        for _ in 1..command_count {
+            commands.push(read_command_delta(&mut reader, commands.last().unwrap())?);
         }
     }
 
-    Ok(Some(Packet { _0, _1, _2, inputs }))
+    Ok(Some(Packet {
+        _0,
+        _1,
+        _2,
+        commands,
+    }))
 }
 
-fn read_input(reader: &mut impl BitRead) -> Result<Input> {
-    Ok(Input {
-        _0: reader.read_to()?,
+fn read_command(reader: &mut impl BitRead) -> Result<Command> {
+    Ok(Command {
+        frame: reader.read_to()?,
         r#move: read_axes(reader, [0, 0])?,
         look: read_axes(reader, [0, 0])?,
         rotx: reader.read_to()?,
@@ -106,10 +109,10 @@ fn read_input(reader: &mut impl BitRead) -> Result<Input> {
     })
 }
 
-fn read_input_delta(reader: &mut impl BitRead, input: &Input) -> Result<Input> {
-    let mut input = input.clone();
+fn read_command_delta(reader: &mut impl BitRead, command: &Command) -> Result<Command> {
+    let mut command = command.clone();
 
-    input._0 = input._0.wrapping_add(if reader.read_bit()? {
+    command.frame = command.frame.wrapping_add(if reader.read_bit()? {
         if reader.read_bit()? {
             reader.read::<2, u32>()?
         } else if reader.read_bit()? {
@@ -122,14 +125,14 @@ fn read_input_delta(reader: &mut impl BitRead, input: &Input) -> Result<Input> {
     });
 
     if !reader.read_bit()? {
-        return Ok(input);
+        return Ok(command);
     }
 
-    input.r#move = read_axes(reader, input.r#move)?;
-    input.look = read_axes(reader, input.look)?;
+    command.r#move = read_axes(reader, command.r#move)?;
+    command.look = read_axes(reader, command.look)?;
 
     if reader.read_bit()? {
-        input.rotx = input.rotx.wrapping_add(if reader.read_bit()? {
+        command.rotx = command.rotx.wrapping_add(if reader.read_bit()? {
             reader.read::<8, i16>()?
         } else if reader.read_bit()? {
             reader.read::<10, i16>()?
@@ -139,7 +142,7 @@ fn read_input_delta(reader: &mut impl BitRead, input: &Input) -> Result<Input> {
     }
 
     if reader.read_bit()? {
-        input.roty = input.roty.wrapping_add(if reader.read_bit()? {
+        command.roty = command.roty.wrapping_add(if reader.read_bit()? {
             reader.read::<8, i16>()?
         } else if reader.read_bit()? {
             reader.read::<10, i16>()?
@@ -149,7 +152,7 @@ fn read_input_delta(reader: &mut impl BitRead, input: &Input) -> Result<Input> {
     }
 
     if reader.read_bit()? {
-        input._7 = input._7.wrapping_add(if reader.read_bit()? {
+        command._7 = command._7.wrapping_add(if reader.read_bit()? {
             reader.read::<5, u16>()?
         } else if reader.read_bit()? {
             reader.read::<8, u16>()?
@@ -159,14 +162,14 @@ fn read_input_delta(reader: &mut impl BitRead, input: &Input) -> Result<Input> {
     }
 
     if reader.read_bit()? {
-        input.buttons = Buttons::from_bits_retain(reader.read::<24, u32>()?);
+        command.buttons = Buttons::from_bits_retain(reader.read::<24, u32>()?);
     }
 
     if reader.read_bit()? {
-        input._6 = reader.read_to()?;
+        command._6 = reader.read_to()?;
     }
 
-    Ok(input)
+    Ok(command)
 }
 
 fn read_axes(reader: &mut impl BitRead, last: [i8; 2]) -> Result<[i8; 2]> {

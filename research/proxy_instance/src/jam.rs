@@ -323,7 +323,7 @@ fn read_value(
             } else if reader.read_bit()? {
                 reader.read_unsigned::<8, u16>()? as usize
             } else {
-                todo!()
+                return Err(io::ErrorKind::Unsupported.into());
             };
 
             let type_name = field

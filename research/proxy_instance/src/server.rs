@@ -6,8 +6,8 @@ use crate::{S2C, jam};
 
 #[derive(Debug)]
 pub struct Packet {
-    pub _0: u32,
-    pub _1: u32,
+    pub frame: u32,
+    pub frame_ack: u32,
     pub _2: u8,
     pub _3: Vec<u16>,
     pub entities: Vec<Entity>,
@@ -17,10 +17,8 @@ pub struct Packet {
 pub struct Entity {
     pub id: u32,
     pub statescript: Option<Statescript>,
-    pub _2: Option<()>,
-    pub _3: Option<()>,
-    pub _4: Option<()>,
-    pub _5: EntityOperation,
+    pub _2: Option<(Vec<u8>, u8)>,
+    pub _3: EntityOperation,
 }
 
 #[derive(Debug)]
@@ -29,18 +27,18 @@ pub struct Statescript {
     pub _1: u32,
     pub _2: u32,
     pub _3: Option<u8>,
-    pub _4: (),
+    pub _4: (Vec<u8>, u8),
 }
 
 #[derive(Debug)]
 pub enum EntityOperation {
     None,
-    Create(()),
-    Update(()),
+    Create((Vec<u8>, u8)),
+    Update((Vec<u8>, u8)),
     Destroy,
 }
 
-pub fn read(buf: &[u8], channels: &[&jam::schema::Protocol]) -> Result<Packet> {
+pub fn read(channels: &[&jam::schema::Protocol], buf: &[u8]) -> Result<Packet> {
     let decompressed;
     let mut reader =
         BitReader::<_, LittleEndian>::new(if buf[4..].starts_with(&[0x28, 0xB5, 0x2F, 0xFD]) {
@@ -52,7 +50,7 @@ pub fn read(buf: &[u8], channels: &[&jam::schema::Protocol]) -> Result<Packet> {
             &buf[4..]
         });
 
-    let _0 = if reader.read_bit()? {
+    let frame = if reader.read_bit()? {
         reader.read::<18, u32>()?
     } else if reader.read_bit()? {
         reader.read::<24, u32>()?
@@ -90,7 +88,7 @@ pub fn read(buf: &[u8], channels: &[&jam::schema::Protocol]) -> Result<Packet> {
         }
     }
 
-    let _1 = if reader.read_bit()? {
+    let frame_ack = if reader.read_bit()? {
         reader.read::<18, u32>()?
     } else if reader.read_bit()? {
         reader.read::<24, u32>()?
@@ -147,15 +145,9 @@ pub fn read(buf: &[u8], channels: &[&jam::schema::Protocol]) -> Result<Packet> {
             } else {
                 reader.read::<32, u32>()?
             };
-            reader.skip(bits)?;
+            let _4 = read_bits(&mut reader, bits)?;
 
-            Some(Statescript {
-                _0,
-                _1,
-                _2,
-                _3,
-                _4: (),
-            })
+            Some(Statescript { _0, _1, _2, _3, _4 })
         } else {
             None
         };
@@ -176,10 +168,9 @@ pub fn read(buf: &[u8], channels: &[&jam::schema::Protocol]) -> Result<Packet> {
             return Err(ErrorKind::InvalidData.into());
         }
 
-        let _4 = if reader.read_bit()? {
+        let _2 = if reader.read_bit()? {
             let bits = reader.read::<12, u32>()? - 12;
-            reader.skip(bits)?;
-            Some(())
+            Some(read_bits(&mut reader, bits)?)
         } else {
             None
         };
@@ -188,14 +179,13 @@ pub fn read(buf: &[u8], channels: &[&jam::schema::Protocol]) -> Result<Packet> {
             return Err(ErrorKind::InvalidData.into());
         }
 
-        let _5 = match reader.read::<2, u8>()? {
+        let _3 = match reader.read::<2, u8>()? {
             1 => {
                 return Err(ErrorKind::Unsupported.into());
             }
             2 => {
                 let bits = reader.read::<14, u32>()?;
-                reader.skip(bits)?;
-                EntityOperation::Update(())
+                EntityOperation::Update(read_bits(&mut reader, bits)?)
             }
             3 => EntityOperation::Destroy,
             _ => EntityOperation::None,
@@ -208,18 +198,31 @@ pub fn read(buf: &[u8], channels: &[&jam::schema::Protocol]) -> Result<Packet> {
         entities.push(Entity {
             id,
             statescript,
-            _2: None,
-            _3: None,
-            _4,
-            _5,
+            _2: _2,
+            _3: _3,
         });
     }
 
     Ok(Packet {
-        _0,
-        _1,
+        frame,
+        frame_ack,
         _2,
         _3,
         entities,
     })
+}
+
+fn read_bits(reader: &mut impl BitRead, bits: u32) -> Result<(Vec<u8>, u8)> {
+    let bytes = (bits / 8) as usize;
+    let trailing_bits = bits % 8;
+
+    let mut _bytes = vec![0u8; bytes + usize::from(trailing_bits != 0)];
+
+    reader.read_bytes(&mut _bytes[..bytes])?;
+
+    if trailing_bits != 0 {
+        _bytes[bytes] = reader.read_var::<u8>(trailing_bits)?;
+    }
+
+    Ok((_bytes, trailing_bits as u8))
 }
