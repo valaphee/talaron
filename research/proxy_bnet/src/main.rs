@@ -3,7 +3,6 @@ use std::fs::File;
 use std::net::SocketAddr;
 use std::os::fd::OwnedFd;
 use std::sync::Arc;
-use std::time::Instant;
 
 use futures_util::{SinkExt as _, StreamExt as _};
 use prost_reflect::{DescriptorPool, DynamicMessage};
@@ -78,8 +77,6 @@ async fn main() {
     let listener = TcpListener::bind("127.0.0.1:1119").await.unwrap();
     let (client, _) = listener.accept().await.unwrap();
     drop(listener);
-
-    let start = Instant::now();
 
     let client = tls_acceptor.accept(client).await.unwrap();
 

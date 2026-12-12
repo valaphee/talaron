@@ -1,5 +1,6 @@
 [workspace]
 members = [
+    "jam-schema",
     "research/proxy_bnet",
     "research/proxy_instance",
     "research/proxy_lobby",

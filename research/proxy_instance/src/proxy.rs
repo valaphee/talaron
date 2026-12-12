@@ -29,8 +29,7 @@ pub async fn proxy() {
 
     let server = UdpSocket::bind("0.0.0.0:0").await.unwrap();
 
-    let protocols =
-        crate::jam::schema::parse(&std::fs::read_to_string("research/jam.xml").unwrap());
+    let protocols = jam_schema::parse(&std::fs::read_to_string("research/jam.xml").unwrap());
 
     let channels = [
         "ClientInInstance",

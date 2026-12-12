@@ -38,7 +38,7 @@ pub enum EntityOperation {
     Destroy,
 }
 
-pub fn read(channels: &[&jam::schema::Protocol], buf: &[u8]) -> Result<Packet> {
+pub fn read(channels: &[&jam_schema::Protocol], buf: &[u8]) -> Result<Packet> {
     let decompressed;
     let mut reader =
         BitReader::<_, LittleEndian>::new(if buf[4..].starts_with(&[0x28, 0xB5, 0x2F, 0xFD]) {

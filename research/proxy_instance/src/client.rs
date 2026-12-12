@@ -42,7 +42,7 @@ bitflags! {
     }
 }
 
-pub fn read(channels: &[&jam::schema::Protocol], buf: &[u8]) -> Result<Option<Packet>> {
+pub fn read(channels: &[&jam_schema::Protocol], buf: &[u8]) -> Result<Option<Packet>> {
     let mut reader = BitReader::<_, LittleEndian>::new(buf);
 
     if reader.read_bit()? {

@@ -1,6 +1,5 @@
 use std::net::{SocketAddr, UdpSocket};
 use std::os::fd::{FromRawFd, OwnedFd};
-use std::time::Instant;
 
 use bytes::{Buf as _, BufMut as _, BytesMut};
 use futures_util::{SinkExt, StreamExt};
@@ -26,13 +25,11 @@ async fn main() {
     let cid: u64 = args[1].parse().unwrap();
     let keys: [[u8; 64]; 4] = std::array::from_fn(|i| key(&args[i + 2]));
 
-    let protocols = jam::schema::parse(&std::fs::read_to_string("research/jam.xml").unwrap());
+    let protocols = jam_schema::parse(&std::fs::read_to_string("research/jam.xml").unwrap());
 
     let client = std::net::TcpStream::from(unsafe { OwnedFd::from_raw_fd(0) });
     client.set_nonblocking(true).unwrap();
     let mut client = TcpStream::from_std(client).unwrap();
-
-    let start = Instant::now();
 
     let mut server = TcpStream::connect(server_addr).await.unwrap();
 
@@ -73,23 +70,23 @@ async fn main() {
     let s2c_key = hmac_sha256(&keys[2], &[cn, sn]);
     let c2s_key = hmac_sha256(&keys[3], &[sn, cn]);
 
-    let mut s2c_encryptor = Panama::new_from_slices(&s2c_key, &s2c_key).unwrap();
-    let mut s2c_decryptor = Panama::new_from_slices(&s2c_key, &s2c_key).unwrap();
+    let mut client_encryptor = Panama::new_from_slices(&s2c_key, &s2c_key).unwrap();
+    let client_decryptor = Panama::new_from_slices(&c2s_key, &c2s_key).unwrap();
 
-    let c2s_encryptor = Panama::new_from_slices(&c2s_key, &c2s_key).unwrap();
-    let c2s_decryptor = Panama::new_from_slices(&c2s_key, &c2s_key).unwrap();
+    let server_encryptor = Panama::new_from_slices(&c2s_key, &c2s_key).unwrap();
+    let mut server_decryptor = Panama::new_from_slices(&s2c_key, &s2c_key).unwrap();
 
     let mut bytes = [0; 467];
     server.read_exact(&mut bytes).await.unwrap();
-    s2c_decryptor.apply_keystream(&mut bytes);
-    s2c_encryptor.apply_keystream(&mut bytes);
+    server_decryptor.apply_keystream(&mut bytes);
+    client_encryptor.apply_keystream(&mut bytes);
     client.write_all(&bytes).await.unwrap();
 
     let (mut client_tx, mut client_rx) = Framed::new(
         client,
         Codec {
-            encryptor: s2c_encryptor,
-            decryptor: c2s_decryptor,
+            encryptor: client_encryptor,
+            decryptor: client_decryptor,
             decrypted: 0,
         },
     )
@@ -98,8 +95,8 @@ async fn main() {
     let (mut server_tx, mut server_rx) = Framed::new(
         server,
         Codec {
-            encryptor: c2s_encryptor,
-            decryptor: s2c_decryptor,
+            encryptor: server_encryptor,
+            decryptor: server_decryptor,
             decrypted: 0,
         },
     )

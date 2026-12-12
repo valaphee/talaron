@@ -3,8 +3,6 @@ use std::ops::{Index, IndexMut};
 
 use bitstream_io::{BitRead, BitReader, BitWrite, BitWriter, LittleEndian};
 
-pub mod schema;
-
 pub enum Value {
     Bool(bool),
     U8(u8),
@@ -314,14 +312,18 @@ fn write_value(value: &Value, writer: &mut impl BitWrite) -> Result<()> {
     }
 }
 
-pub fn read(message: &schema::Message, buf: &mut &[u8]) -> Result<Value> {
+pub fn read(message: &jam_schema::Message, buf: &mut &[u8]) -> Result<Value> {
     Ok(Value::Struct(read_fields(
         &message.fields,
         &mut BitReader::endian(buf, LittleEndian),
     )?))
 }
 
-fn read_value(type_name: &str, field: &schema::Field, reader: &mut impl BitRead) -> Result<Value> {
+fn read_value(
+    type_name: &str,
+    field: &jam_schema::Field,
+    reader: &mut impl BitRead,
+) -> Result<Value> {
     Ok(match type_name {
         "Bool" => Value::Bool(reader.read_bit()?),
         "U8" => {
@@ -410,7 +412,7 @@ fn read_value(type_name: &str, field: &schema::Field, reader: &mut impl BitRead)
 }
 
 fn read_fields(
-    fields: &[schema::Field],
+    fields: &[jam_schema::Field],
     reader: &mut impl BitRead,
 ) -> Result<Vec<(String, Value)>> {
     fields

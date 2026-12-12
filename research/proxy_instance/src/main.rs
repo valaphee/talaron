@@ -28,8 +28,8 @@ fn main() {
                 exit_condition: ExitCondition::DontExit,
                 ..default()
             }),
-            ScheduleRunnerPlugin::run_loop(Duration::from_secs_f64(1.0 / 60.0)),
             OverlayPlugin,
+            ScheduleRunnerPlugin::run_loop(Duration::from_secs_f64(1.0 / 60.0)),
         ))
         .insert_resource(ClearColor(Color::NONE))
         .add_systems(Startup, setup)
