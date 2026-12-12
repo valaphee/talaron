@@ -3,26 +3,26 @@ use std::io::Result;
 use bitflags::bitflags;
 use bitstream_io::{BitRead, BitReader, LittleEndian};
 
-use crate::{C2S, jam};
+use crate::jam;
 
 #[derive(Debug)]
 pub struct Packet {
-    pub _0: u32,
-    pub _1: u16,
-    pub _2: u8,
+    pub _0:       u32,
+    pub _1:       u16,
+    pub _2:       u8,
     pub commands: Vec<Command>,
 }
 
 #[derive(Debug, Clone)]
 pub struct Command {
-    pub frame: u32,
-    pub r#move: [i8; 2],
-    pub look: [i8; 2],
-    pub rotx: i16,
-    pub roty: i16,
+    pub frame:   u32,
+    pub r#move:  [i8; 2],
+    pub look:    [i8; 2],
+    pub rotx:    i16,
+    pub roty:    i16,
     pub buttons: Buttons,
-    pub _6: u8,
-    pub _7: u16,
+    pub _6:      u8,
+    pub _7:      u16,
 }
 
 bitflags! {
@@ -60,14 +60,7 @@ pub fn read(channels: &[&jam::schema::Protocol], buf: &[u8]) -> Result<Option<Pa
             let protocol = channels[channel as usize];
             let message_type = &protocol.messages[message_type as usize];
 
-            let message = jam::read(message_type, &mut reader)?;
-
-            if false {
-                println!(
-                    "{C2S}C → S{C2S:#} {} {} {:?}",
-                    protocol.name, message_type.name, message,
-                );
-            }
+            let _message = jam::read(message_type, &mut reader)?;
         }
     }
 
@@ -98,14 +91,14 @@ pub fn read(channels: &[&jam::schema::Protocol], buf: &[u8]) -> Result<Option<Pa
 
 fn read_command(reader: &mut impl BitRead) -> Result<Command> {
     Ok(Command {
-        frame: reader.read_to()?,
-        r#move: read_axes(reader, [0, 0])?,
-        look: read_axes(reader, [0, 0])?,
-        rotx: reader.read_to()?,
-        roty: reader.read_to()?,
+        frame:   reader.read_to()?,
+        r#move:  read_axes(reader, [0, 0])?,
+        look:    read_axes(reader, [0, 0])?,
+        rotx:    reader.read_to()?,
+        roty:    reader.read_to()?,
         buttons: Buttons::from_bits_retain(reader.read::<24, u32>()?),
-        _6: reader.read_to()?,
-        _7: reader.read_to()?,
+        _6:      reader.read_to()?,
+        _7:      reader.read_to()?,
     })
 }
 

@@ -1,9 +1,7 @@
+use std::io::{ErrorKind, Result};
 use std::ops::{Index, IndexMut};
-use std::{fmt, io};
 
 use bitstream_io::BitRead;
-
-use crate::FIELD;
 
 pub mod schema;
 
@@ -240,49 +238,11 @@ impl IndexMut<&str> for Value {
     }
 }
 
-impl fmt::Debug for Value {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        match self {
-            Self::Bool(value) => value.fmt(f),
-            Self::U8(value) => value.fmt(f),
-            Self::S8(value) => value.fmt(f),
-            Self::U16(value) => value.fmt(f),
-            Self::S16(value) => value.fmt(f),
-            Self::U32(value) => value.fmt(f),
-            Self::S32(value) => value.fmt(f),
-            Self::U64(value) => value.fmt(f),
-            Self::S64(value) => value.fmt(f),
-            Self::F32(value) => value.fmt(f),
-            Self::F64(value) => value.fmt(f),
-            Self::String(value) => value.fmt(f),
-            Self::Struct(fields) => {
-                let mut debug = f.debug_struct("");
-                for (name, value) in fields {
-                    debug.field(&format!("{FIELD}{name}{FIELD:#}"), value);
-                }
-                debug.finish()
-            }
-            Self::Object(bytes) => {
-                write!(f, "0x")?;
-                for byte in bytes {
-                    write!(f, "{byte:02x}")?;
-                }
-                Ok(())
-            }
-            Self::Array(values) | Self::ArrayFixed(values) => values.fmt(f),
-        }
-    }
-}
-
-pub fn read(message: &schema::Message, reader: &mut impl BitRead) -> io::Result<Value> {
+pub fn read(message: &schema::Message, reader: &mut impl BitRead) -> Result<Value> {
     Ok(Value::Struct(read_fields(&message.fields, reader)?))
 }
 
-fn read_value(
-    type_name: &str,
-    field: &schema::Field,
-    reader: &mut impl BitRead,
-) -> io::Result<Value> {
+fn read_value(type_name: &str, field: &schema::Field, reader: &mut impl BitRead) -> Result<Value> {
     Ok(match type_name {
         "Bool" => Value::Bool(reader.read_bit()?),
         "U8" => Value::U8(reader.read_to()?),
@@ -304,7 +264,7 @@ fn read_value(
 
             let bytes = (0..size)
                 .map(|_| reader.read_to::<u8>())
-                .collect::<io::Result<Vec<_>>>()?;
+                .collect::<Result<Vec<_>>>()?;
 
             Value::String(String::from_utf8_lossy(&bytes).into_owned())
         }
@@ -323,17 +283,14 @@ fn read_value(
             } else if reader.read_bit()? {
                 reader.read_unsigned::<8, u16>()? as usize
             } else {
-                return Err(io::ErrorKind::Unsupported.into());
+                return Err(ErrorKind::Unsupported.into());
             };
 
-            let type_name = field
-                .type_name
-                .as_deref()
-                .ok_or(io::ErrorKind::InvalidData)?;
+            let type_name = field.type_name.as_deref().ok_or(ErrorKind::InvalidInput)?;
 
             let values = (0..size)
                 .map(|_| read_value(type_name, field, reader))
-                .collect::<io::Result<Vec<_>>>()?;
+                .collect::<Result<Vec<_>>>()?;
 
             if field.size == 0 {
                 Value::Array(values)
@@ -341,14 +298,14 @@ fn read_value(
                 Value::ArrayFixed(values)
             }
         }
-        _ => return Err(io::ErrorKind::InvalidData.into()),
+        _ => return Err(ErrorKind::InvalidInput.into()),
     })
 }
 
 fn read_fields(
     fields: &[schema::Field],
     reader: &mut impl BitRead,
-) -> io::Result<Vec<(String, Value)>> {
+) -> Result<Vec<(String, Value)>> {
     fields
         .iter()
         .map(|field| {

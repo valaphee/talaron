@@ -13,13 +13,19 @@
         nativeBuildInputs = with pkgs; [
           cargo
           rustc
-          rustfmt
+          (rustfmt.override { asNightly = true; })
           rust-analyzer
+
+          pkg-config
 
           (python3.withPackages (ps: with ps; [
             pefile
             protobuf
           ]))
+        ];
+
+        buildInputs = with pkgs; [
+          wayland
         ];
       };
     };

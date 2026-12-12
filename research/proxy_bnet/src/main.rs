@@ -5,7 +5,6 @@ use std::os::fd::OwnedFd;
 use std::sync::Arc;
 use std::time::Instant;
 
-use anstyle::{AnsiColor, Color, Style};
 use futures_util::{SinkExt as _, StreamExt as _};
 use prost_reflect::{DescriptorPool, DynamicMessage};
 use tokio::net::{TcpListener, TcpStream};
@@ -16,9 +15,6 @@ use tokio_tungstenite::tungstenite::handshake::server::{Request, Response};
 use tokio_tungstenite::{accept_hdr_async, client_async_tls};
 
 const PROTOCOL: &str = "v1.rpc.battle.net";
-
-const C2S: Style = Style::new().fg_color(Some(Color::Ansi(AnsiColor::BrightGreen)));
-const S2C: Style = Style::new().fg_color(Some(Color::Ansi(AnsiColor::BrightRed)));
 
 #[tokio::main]
 async fn main() {
@@ -190,20 +186,6 @@ async fn main() {
                     payload,
                 )
                 .unwrap();
-
-                if false {
-                    println!(
-                        "[{:9.3}] {} {} {}",
-                        start.elapsed().as_secs_f64(),
-                        if from_server {
-                            format!("{S2C}S → C{S2C:#}")
-                        } else {
-                            format!("{C2S}C → S{C2S:#}")
-                        },
-                        method.full_name(),
-                        message.to_text_format(),
-                    );
-                }
 
                 if response
                     && method.full_name()

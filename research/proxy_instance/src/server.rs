@@ -2,23 +2,23 @@ use std::io::{ErrorKind, Result};
 
 use bitstream_io::{BitRead, BitReader, LittleEndian};
 
-use crate::{S2C, jam};
+use crate::jam;
 
 #[derive(Debug)]
 pub struct Packet {
-    pub frame: u32,
+    pub frame:     u32,
     pub frame_ack: u32,
-    pub _2: u8,
-    pub _3: Vec<u16>,
-    pub entities: Vec<Entity>,
+    pub _2:        u8,
+    pub _3:        Vec<u16>,
+    pub entities:  Vec<Entity>,
 }
 
 #[derive(Debug)]
 pub struct Entity {
-    pub id: u32,
+    pub id:          u32,
     pub statescript: Option<Statescript>,
-    pub _2: Option<(Vec<u8>, u8)>,
-    pub _3: EntityOperation,
+    pub _2:          Option<(Vec<u8>, u8)>,
+    pub _3:          EntityOperation,
 }
 
 #[derive(Debug)]
@@ -77,14 +77,7 @@ pub fn read(channels: &[&jam::schema::Protocol], buf: &[u8]) -> Result<Packet> {
                 return Err(ErrorKind::Unsupported.into());
             }
 
-            let message = jam::read(message_type, &mut reader)?;
-
-            if false {
-                println!(
-                    "{S2C}S → C{S2C:#} {} {} {:?}",
-                    protocol.name, message_type.name, message,
-                );
-            }
+            let _message = jam::read(message_type, &mut reader)?;
         }
     }
 

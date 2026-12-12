@@ -1,7 +1,8 @@
 use std::io;
 
 use bytes::{Buf as _, Bytes, BytesMut};
-use panama::{Panama, cipher::StreamCipher as _};
+use panama::Panama;
+use panama::cipher::StreamCipher as _;
 use tokio_util::codec::{Decoder, Encoder};
 
 pub use tokio_util::codec::Framed;

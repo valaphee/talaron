@@ -4,7 +4,6 @@ version = "0.1.0"
 edition = "2024"
 
 [dependencies]
-anstyle = "1"
 futures-util = { version = "0.3", features = ["sink"] }
 prost-reflect = { version = "0.16", features = ["text-format"] }
 rustls-pemfile = "2"

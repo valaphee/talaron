@@ -4,10 +4,24 @@ version = "0.1.0"
 edition = "2024"
 
 [dependencies]
-anstyle = "1"
 aes-gcm = "0.11"
 bitflags = "2"
 bitstream-io = "4"
 quick-xml = "0.42"
 tokio = { version = "1", features = ["full"] }
 zstd = "0.14"
+
+bevy = { version = "0.20", default-features = false, features = [
+    "std",
+    "default_app",
+    "multi_threaded",
+    "bevy_core_pipeline",
+    "bevy_ui_render",
+    "default_font",
+    "bevy_gizmos_render",
+    "bevy_pbr",
+] }
+wayland-client = "0.31"
+wayland-protocols-wlr = { version = "0.3", features = ["client"] }
+wayland-backend = { version = "0.3", features = ["client_system"] }
+raw-window-handle = "0.6"

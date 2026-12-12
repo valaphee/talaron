@@ -2,7 +2,6 @@ use std::net::{SocketAddr, UdpSocket};
 use std::os::fd::{FromRawFd, OwnedFd};
 use std::time::Instant;
 
-use anstyle::{AnsiColor, Color, Style};
 use bytes::{Buf as _, BufMut as _, BytesMut};
 use futures_util::{SinkExt, StreamExt};
 use hmac::{Hmac, KeyInit, Mac};
@@ -18,10 +17,6 @@ use crate::jam::Value;
 
 mod codec;
 mod jam;
-
-const FIELD: Style = Style::new().fg_color(Some(Color::Ansi(AnsiColor::BrightMagenta)));
-const C2S: Style = Style::new().fg_color(Some(Color::Ansi(AnsiColor::BrightGreen)));
-const S2C: Style = Style::new().fg_color(Some(Color::Ansi(AnsiColor::BrightRed)));
 
 #[tokio::main]
 async fn main() {
@@ -129,21 +124,6 @@ async fn main() {
         let message_type = &protocol.messages[message_type as usize];
 
         if let Ok(mut message) = jam::read(message_type, &mut buf) {
-            if false {
-                println!(
-                    "[{:9.3}] {} {} {} {:?}",
-                    start.elapsed().as_secs_f64(),
-                    if from_server {
-                        format!("{S2C}S → C{S2C:#}")
-                    } else {
-                        format!("{C2S}C → S{C2S:#}")
-                    },
-                    protocol.name,
-                    message_type.name,
-                    message,
-                );
-            }
-
             match message_type.id {
                 1 => {
                     channels.extend(message["0"].as_slice().iter().map(|value| {
