@@ -1,4 +1,4 @@
-use std::io::{ErrorKind, Result};
+use std::io::{Cursor, ErrorKind, Result};
 
 use bitstream_io::{BitRead, BitReader, LittleEndian};
 
@@ -40,15 +40,20 @@ pub enum EntityOperation {
 
 pub fn read(channels: &[&jam_schema::Protocol], buf: &[u8]) -> Result<Packet> {
     let decompressed;
-    let mut reader =
-        BitReader::<_, LittleEndian>::new(if buf[4..].starts_with(&[0x28, 0xB5, 0x2F, 0xFD]) {
+    let end;
+    let mut reader = BitReader::<_, LittleEndian>::new(Cursor::new(
+        if buf[4..].starts_with(&[0x28, 0xB5, 0x2F, 0xFD]) {
             let compressed_len = u16::from_le_bytes(buf[..2].try_into().unwrap()) as usize;
 
             decompressed = zstd::stream::decode_all(&buf[4..][..compressed_len])?;
+
+            end = decompressed.len() as u64 * 8 - (8 - buf[2] as u64);
             decompressed.as_slice()
         } else {
+            end = (buf.len() - 4) as u64 * 8;
             &buf[4..]
-        });
+        },
+    ));
 
     let frame = if reader.read_bit()? {
         reader.read::<18, u32>()?
@@ -99,15 +104,22 @@ pub fn read(channels: &[&jam_schema::Protocol], buf: &[u8]) -> Result<Packet> {
     let entity_count = buf[3] as usize;
     let mut entities = Vec::with_capacity(entity_count);
     for _ in 0..entity_count {
-        reader.read::<2, u8>()?;
-        let id = 0x8000_0000 | reader.read::<16, u32>()?;
+        if reader.position_in_bits()? >= end {
+            break;
+        }
+
+        let id = if reader.read_bit()? {
+            0x8000_0000 | ((reader.read_bit()? as u32) << 29) | reader.read::<16, u32>()?
+        } else {
+            0x8000_0000 | reader.read::<30, u32>()?
+        };
 
         if !reader.read_bit()? {
-            return Err(ErrorKind::InvalidData.into());
+            return Err(ErrorKind::InvalidData.into()); // TODO
         }
 
         if !reader.read_bit()? {
-            return Err(ErrorKind::InvalidData.into());
+            return Err(ErrorKind::InvalidData.into()); // TODO
         }
 
         let statescript = if reader.read_bit()? {
@@ -146,19 +158,19 @@ pub fn read(channels: &[&jam_schema::Protocol], buf: &[u8]) -> Result<Packet> {
         };
 
         if !reader.read_bit()? {
-            return Err(ErrorKind::InvalidData.into());
+            return Err(ErrorKind::InvalidData.into()); // TODO
         }
 
         if reader.read_bit()? {
-            return Err(ErrorKind::Unsupported.into());
+            return Err(ErrorKind::Unsupported.into()); // TODO
         }
 
         if reader.read_bit()? {
-            return Err(ErrorKind::Unsupported.into());
+            return Err(ErrorKind::Unsupported.into()); // TODO
         }
 
         if !reader.read_bit()? {
-            return Err(ErrorKind::InvalidData.into());
+            return Err(ErrorKind::InvalidData.into()); // TODO
         }
 
         let _2 = if reader.read_bit()? {
@@ -169,12 +181,13 @@ pub fn read(channels: &[&jam_schema::Protocol], buf: &[u8]) -> Result<Packet> {
         };
 
         if !reader.read_bit()? {
-            return Err(ErrorKind::InvalidData.into());
+            return Err(ErrorKind::InvalidData.into()); // TODO
         }
 
         let _3 = match reader.read::<2, u8>()? {
             1 => {
-                return Err(ErrorKind::Unsupported.into());
+                let bits = reader.read::<14, u32>()?;
+                EntityOperation::Create(read_bits(&mut reader, bits)?)
             }
             2 => {
                 let bits = reader.read::<14, u32>()?;
@@ -184,9 +197,7 @@ pub fn read(channels: &[&jam_schema::Protocol], buf: &[u8]) -> Result<Packet> {
             _ => EntityOperation::None,
         };
 
-        if !reader.read_bit()? {
-            return Err(ErrorKind::InvalidData.into());
-        }
+        reader.read_bit()?;
 
         entities.push(Entity {
             id,
