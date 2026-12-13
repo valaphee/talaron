@@ -1,5 +1,4 @@
 use std::collections::HashMap;
-use std::fmt::Write as _;
 use std::sync::{Mutex, mpsc};
 use std::time::Duration;
 
@@ -38,7 +37,6 @@ fn main() {
         .insert_resource(ProxyEvents(Mutex::new(event_rx)))
         .add_systems(Startup, setup)
         .add_systems(PreUpdate, process_proxy_events)
-        .add_systems(Update, update_entity_list)
         .run();
 }
 
@@ -91,35 +89,6 @@ fn process_proxy_events(
 #[derive(Component)]
 struct EntityId(u32);
 
-#[derive(Component)]
-struct EntityList;
-
 fn setup(mut commands: Commands) {
     commands.spawn(Camera3d::default());
-
-    commands.spawn((
-        EntityList,
-        Text::new("Entities"),
-        TextFont::from_font_size(14.0),
-        TextColor(Color::WHITE),
-        Node {
-            position_type: PositionType::Absolute,
-            top: Val::Px(10.0),
-            left: Val::Px(10.0),
-            ..default()
-        },
-    ));
-}
-
-fn update_entity_list(entities: Query<&EntityId>, mut text: Single<&mut Text, With<EntityList>>) {
-    let mut ids = entities.iter().map(|id| id.0).collect::<Vec<_>>();
-    ids.sort_unstable();
-
-    text.0.clear();
-
-    writeln!(text.0, "Entities ({})", ids.len()).unwrap();
-
-    for id in ids {
-        writeln!(text.0, "{id:08X}").unwrap();
-    }
 }

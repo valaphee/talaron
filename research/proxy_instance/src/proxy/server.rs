@@ -55,13 +55,7 @@ pub fn read(channels: &[&jam_schema::Protocol], buf: &[u8]) -> Result<Packet> {
         },
     ));
 
-    let frame = if reader.read_bit()? {
-        reader.read::<18, u32>()?
-    } else if reader.read_bit()? {
-        reader.read::<24, u32>()?
-    } else {
-        reader.read::<32, u32>()?
-    };
+    let frame = read_frame(&mut reader)?;
 
     if reader.read_bit()? {
         let reliable = reader.read::<4, u8>()?;
@@ -86,14 +80,7 @@ pub fn read(channels: &[&jam_schema::Protocol], buf: &[u8]) -> Result<Packet> {
         }
     }
 
-    let frame_ack = if reader.read_bit()? {
-        reader.read::<18, u32>()?
-    } else if reader.read_bit()? {
-        reader.read::<24, u32>()?
-    } else {
-        reader.read::<32, u32>()?
-    };
-
+    let frame_ack = read_frame(&mut reader)?;
     let flags = reader.read::<7, u8>()?;
 
     let mut _3 = Vec::new();
@@ -122,7 +109,7 @@ pub fn read(channels: &[&jam_schema::Protocol], buf: &[u8]) -> Result<Packet> {
 
 fn read_entity(reader: &mut impl BitRead) -> Result<Entity> {
     let id = if reader.read_bit()? {
-        0x8000_0000 | ((reader.read_bit()? as u32) << 29) | reader.read::<16, u32>()?
+        0x8000_0000 | ((reader.read_bit()? as u32) << 30) | reader.read::<16, u32>()?
     } else {
         0x8000_0000 | reader.read::<30, u32>()?
     };
@@ -202,6 +189,16 @@ fn read_entity(reader: &mut impl BitRead) -> Result<Entity> {
         _2,
         _3,
     })
+}
+
+fn read_frame(reader: &mut impl BitRead) -> Result<u32> {
+    if reader.read_bit()? {
+        reader.read::<18, u32>()
+    } else if reader.read_bit()? {
+        reader.read::<24, u32>()
+    } else {
+        reader.read::<32, u32>()
+    }
 }
 
 fn read_8_16_32(reader: &mut impl BitRead) -> Result<u32> {

@@ -133,7 +133,7 @@ impl Plugin for WindowPlugin {
         let (width, height) = loop {
             event_queue.blocking_dispatch(&mut state).unwrap();
             match event_rx.try_recv() {
-                Ok(Event::Configure(w, h)) if w > 0 && h > 0 => break (w, h),
+                Ok(Event::Configure(w, h)) => break (w, h),
                 Ok(Event::Closed) => panic!(),
                 _ => {}
             }
@@ -172,7 +172,7 @@ fn process_window_events(
     let Ok(rx) = events.0.lock() else { return };
     while let Ok(event) = rx.try_recv() {
         match event {
-            Event::Configure(w, h) if w > 0 && h > 0 => {
+            Event::Configure(w, h) => {
                 window.resolution = WindowResolution::new(w, h);
             }
             Event::Closed => {
