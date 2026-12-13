@@ -3,7 +3,7 @@ use std::io::Result;
 use bitflags::bitflags;
 use bitstream_io::{BitRead, BitReader, LittleEndian};
 
-use crate::jam;
+use super::jam;
 
 #[derive(Debug)]
 pub struct Packet {

@@ -145,7 +145,7 @@ impl Plugin for WindowPlugin {
         });
 
         app.insert_resource(WindowEvents(Mutex::new(event_rx)))
-            .add_systems(Update, update_window);
+            .add_systems(Update, process_window_events);
         app.world_mut().spawn((
             Window {
                 resolution: WindowResolution::new(width, height),
@@ -164,7 +164,7 @@ impl Plugin for WindowPlugin {
     }
 }
 
-fn update_window(
+fn process_window_events(
     events: Res<WindowEvents>,
     mut window: Single<&mut Window, With<PrimaryWindow>>,
     mut exit: MessageWriter<AppExit>,

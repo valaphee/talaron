@@ -1,5 +1,6 @@
 use std::net::SocketAddr;
 use std::os::fd::{FromRawFd as _, OwnedFd};
+use std::sync::mpsc;
 
 use aes_gcm::aead::consts::U12;
 use aes_gcm::aead::{AeadInOut as _, KeyInit as _};
@@ -7,13 +8,23 @@ use aes_gcm::aes::Aes256;
 use aes_gcm::{AesGcm, Nonce};
 use tokio::net::UdpSocket;
 
+pub mod client;
+pub mod jam;
+pub mod server;
+
 type Cipher = AesGcm<Aes256, U12, U12>;
 
 const SYN: u8 = 1 << 0;
 const ACK: u8 = 1 << 1;
 const FIN: u8 = 1 << 2;
 
-pub async fn proxy() {
+pub enum Event {
+    Client(Option<client::Packet>),
+    Server(server::Packet),
+    Closed,
+}
+
+pub async fn proxy(event_tx: mpsc::Sender<Event>) {
     let args: Vec<_> = std::env::args().skip(1).collect();
 
     let server_addr: SocketAddr = args[0].parse().unwrap();
@@ -94,9 +105,13 @@ pub async fn proxy() {
 
         if conn & 0xF == 1 {
             if from_server {
-                let _packet = crate::server::read(&channels, &payload[..]);
+                if let Ok(packet) = server::read(&channels, &payload[..]) {
+                    let _ = event_tx.send(Event::Server(packet));
+                }
             } else {
-                let _packet = crate::client::read(&channels, &payload[..]);
+                if let Ok(packet) = client::read(&channels, &payload[..]) {
+                    let _ = event_tx.send(Event::Client(packet));
+                }
             }
         }
 
@@ -109,7 +124,8 @@ pub async fn proxy() {
         }
 
         if header[32] & FIN != 0 {
-            std::process::exit(0);
+            let _ = event_tx.send(Event::Closed);
+            break;
         }
     }
 }

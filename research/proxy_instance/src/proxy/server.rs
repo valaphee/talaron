@@ -2,13 +2,13 @@ use std::io::{Cursor, ErrorKind, Result};
 
 use bitstream_io::{BitRead, BitReader, LittleEndian};
 
-use crate::jam;
+use super::jam;
 
 #[derive(Debug)]
 pub struct Packet {
     pub frame:     u32,
     pub frame_ack: u32,
-    pub _2:        u8,
+    pub flags:     u8,
     pub _3:        Vec<u16>,
     pub entities:  Vec<Entity>,
 }
@@ -94,7 +94,7 @@ pub fn read(channels: &[&jam_schema::Protocol], buf: &[u8]) -> Result<Packet> {
         reader.read::<32, u32>()?
     };
 
-    let _2 = reader.read::<7, u8>()?;
+    let flags = reader.read::<7, u8>()?;
 
     let mut _3 = Vec::new();
     while reader.read_bit()? {
@@ -108,112 +108,120 @@ pub fn read(channels: &[&jam_schema::Protocol], buf: &[u8]) -> Result<Packet> {
             break;
         }
 
-        let id = if reader.read_bit()? {
-            0x8000_0000 | ((reader.read_bit()? as u32) << 29) | reader.read::<16, u32>()?
-        } else {
-            0x8000_0000 | reader.read::<30, u32>()?
-        };
-
-        if !reader.read_bit()? {
-            return Err(ErrorKind::InvalidData.into()); // TODO
-        }
-
-        if !reader.read_bit()? {
-            return Err(ErrorKind::InvalidData.into()); // TODO
-        }
-
-        let statescript = if reader.read_bit()? {
-            let _0 = reader.read_bit()?;
-            let _1 = if !reader.read_bit()? {
-                reader.read::<16, u32>()?
-            } else if !reader.read_bit()? {
-                reader.read::<24, u32>()?
-            } else {
-                reader.read::<32, u32>()?
-            };
-            let _2 = if !reader.read_bit()? {
-                reader.read::<8, u32>()?
-            } else if !reader.read_bit()? {
-                reader.read::<16, u32>()?
-            } else {
-                reader.read::<32, u32>()?
-            };
-            let _3 = if reader.read_bit()? {
-                Some(reader.read::<6, u8>()?)
-            } else {
-                None
-            };
-            let bits = if !reader.read_bit()? {
-                reader.read::<8, u32>()?
-            } else if !reader.read_bit()? {
-                reader.read::<16, u32>()?
-            } else {
-                reader.read::<32, u32>()?
-            };
-            let _4 = read_bits(&mut reader, bits)?;
-
-            Some(Statescript { _0, _1, _2, _3, _4 })
-        } else {
-            None
-        };
-
-        if !reader.read_bit()? {
-            return Err(ErrorKind::InvalidData.into()); // TODO
-        }
-
-        if reader.read_bit()? {
-            return Err(ErrorKind::Unsupported.into()); // TODO
-        }
-
-        if reader.read_bit()? {
-            return Err(ErrorKind::Unsupported.into()); // TODO
-        }
-
-        if !reader.read_bit()? {
-            return Err(ErrorKind::InvalidData.into()); // TODO
-        }
-
-        let _2 = if reader.read_bit()? {
-            let bits = reader.read::<12, u32>()? - 12;
-            Some(read_bits(&mut reader, bits)?)
-        } else {
-            None
-        };
-
-        if !reader.read_bit()? {
-            return Err(ErrorKind::InvalidData.into()); // TODO
-        }
-
-        let _3 = match reader.read::<2, u8>()? {
-            1 => {
-                let bits = reader.read::<14, u32>()?;
-                EntityOperation::Create(read_bits(&mut reader, bits)?)
-            }
-            2 => {
-                let bits = reader.read::<14, u32>()?;
-                EntityOperation::Update(read_bits(&mut reader, bits)?)
-            }
-            3 => EntityOperation::Destroy,
-            _ => EntityOperation::None,
-        };
-
-        reader.read_bit()?;
-
-        entities.push(Entity {
-            id,
-            statescript,
-            _2,
-            _3,
-        });
+        entities.push(read_entity(&mut reader)?);
     }
 
     Ok(Packet {
         frame,
         frame_ack,
-        _2,
+        flags,
         _3,
         entities,
     })
+}
+
+fn read_entity(reader: &mut impl BitRead) -> Result<Entity> {
+    let id = if reader.read_bit()? {
+        0x8000_0000 | ((reader.read_bit()? as u32) << 29) | reader.read::<16, u32>()?
+    } else {
+        0x8000_0000 | reader.read::<30, u32>()?
+    };
+
+    if !reader.read_bit()? {
+        return Err(ErrorKind::InvalidData.into()); // TODO
+    }
+
+    if !reader.read_bit()? {
+        return Err(ErrorKind::InvalidData.into()); // TODO
+    }
+
+    let statescript = if reader.read_bit()? {
+        Some(Statescript {
+            _0: reader.read_bit()?,
+            _1: read_16_24_32(reader)?,
+            _2: read_8_16_32(reader)?,
+            _3: if reader.read_bit()? {
+                Some(reader.read::<6, u8>()?)
+            } else {
+                None
+            },
+            _4: {
+                let bits = read_8_16_32(reader)?;
+                read_bits(reader, bits)?
+            },
+        })
+    } else {
+        None
+    };
+
+    if !reader.read_bit()? {
+        return Err(ErrorKind::InvalidData.into()); // TODO
+    }
+
+    if reader.read_bit()? {
+        return Err(ErrorKind::Unsupported.into()); // TODO
+    }
+
+    if reader.read_bit()? {
+        return Err(ErrorKind::Unsupported.into()); // TODO
+    }
+
+    if !reader.read_bit()? {
+        return Err(ErrorKind::InvalidData.into()); // TODO
+    }
+
+    let _2 = if reader.read_bit()? {
+        let bits = reader.read::<12, u32>()? - 12;
+        Some(read_bits(reader, bits)?)
+    } else {
+        None
+    };
+
+    if !reader.read_bit()? {
+        return Err(ErrorKind::InvalidData.into()); // TODO
+    }
+
+    let _3 = match reader.read::<2, u8>()? {
+        1 => {
+            let bits = reader.read::<14, u32>()?;
+            EntityOperation::Create(read_bits(reader, bits)?)
+        }
+        2 => {
+            let bits = reader.read::<14, u32>()?;
+            EntityOperation::Update(read_bits(reader, bits)?)
+        }
+        3 => EntityOperation::Destroy,
+        _ => EntityOperation::None,
+    };
+
+    reader.read_bit()?;
+
+    Ok(Entity {
+        id,
+        statescript,
+        _2,
+        _3,
+    })
+}
+
+fn read_8_16_32(reader: &mut impl BitRead) -> Result<u32> {
+    if !reader.read_bit()? {
+        reader.read::<8, u32>()
+    } else if !reader.read_bit()? {
+        reader.read::<16, u32>()
+    } else {
+        reader.read::<32, u32>()
+    }
+}
+
+fn read_16_24_32(reader: &mut impl BitRead) -> Result<u32> {
+    if !reader.read_bit()? {
+        reader.read::<16, u32>()
+    } else if !reader.read_bit()? {
+        reader.read::<24, u32>()
+    } else {
+        reader.read::<32, u32>()
+    }
 }
 
 fn read_bits(reader: &mut impl BitRead, bits: u32) -> Result<(Vec<u8>, u8)> {
