@@ -1,6 +1,6 @@
 use std::io;
 
-use bytes::{Buf as _, Bytes, BytesMut};
+use bytes::{Buf as _, BufMut as _, Bytes, BytesMut};
 use panama::Panama;
 use panama::cipher::StreamCipher as _;
 use tokio_util::codec::{Decoder, Encoder};
@@ -20,7 +20,7 @@ impl Encoder<Bytes> for Codec {
         let start = dst.len();
 
         dst.reserve(3 + src.len());
-        dst.extend_from_slice(&(src.len() as u32).to_be_bytes()[1..]);
+        dst.put_uint(src.len() as u64, 3);
         dst.extend_from_slice(&src);
 
         self.encryptor.apply_keystream(&mut dst[start..]);

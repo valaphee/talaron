@@ -14,6 +14,7 @@
           cargo
           rustc
           (rustfmt.override { asNightly = true; })
+          clippy
           rust-analyzer
 
           pkg-config

@@ -1,3 +1,4 @@
+use std::fmt::Write as _;
 use std::net::{SocketAddr, UdpSocket};
 use std::os::fd::{FromRawFd, OwnedFd};
 
@@ -23,7 +24,7 @@ async fn main() {
 
     let server_addr: SocketAddr = args[0].parse().unwrap();
     let cid: u64 = args[1].parse().unwrap();
-    let keys: [[u8; 64]; 4] = std::array::from_fn(|i| key(&args[i + 2]));
+    let keys: [[u8; 64]; 4] = std::array::from_fn(|i| parse_hex(&args[i + 2]));
 
     let protocols = jam_schema::parse(&std::fs::read_to_string("research/jam.xml").unwrap());
 
@@ -135,7 +136,7 @@ async fn main() {
                         let mut bytes = Vec::new();
                         jam::write(&message, &mut bytes).unwrap();
 
-                        let mut state = 0xED7C_37EA_8F5D_39F0u64;
+                        let mut state: u64 = 0xED7C_37EA_8F5D_39F0;
 
                         for chunk in bytes[1..].chunks_mut(8) {
                             for _ in 0..10 {
@@ -237,7 +238,9 @@ async fn main() {
 
 fn hmac_sha256(key: &[u8], parts: &[&[u8]]) -> [u8; 32] {
     let mut mac = Hmac::<Sha256>::new_from_slice(key).unwrap();
-    parts.iter().for_each(|part| mac.update(part));
+    for part in parts {
+        mac.update(part);
+    }
     mac.finalize().into_bytes().into()
 }
 
@@ -273,9 +276,15 @@ async fn forward<const N: usize>(src: &mut TcpStream, dst: &mut TcpStream) -> [u
 }
 
 fn hex(bytes: &[u8]) -> String {
-    bytes.iter().map(|byte| format!("{byte:02x}")).collect()
+    bytes.iter().fold(
+        String::with_capacity(bytes.len() * 2),
+        |mut output, byte| {
+            let _ = write!(output, "{byte:02x}");
+            output
+        },
+    )
 }
 
-fn key<const N: usize>(value: &str) -> [u8; N] {
+fn parse_hex<const N: usize>(value: &str) -> [u8; N] {
     std::array::from_fn(|i| u8::from_str_radix(&value[i * 2..i * 2 + 2], 16).unwrap())
 }

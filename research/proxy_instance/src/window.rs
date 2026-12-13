@@ -77,7 +77,7 @@ struct WaylandWindow {
 
 impl HasWindowHandle for WaylandWindow {
     fn window_handle(&self) -> Result<WindowHandle<'_>, HandleError> {
-        let ptr = NonNull::new(self.surface.id().as_ptr() as *mut c_void)
+        let ptr = NonNull::new(self.surface.id().as_ptr().cast::<c_void>())
             .ok_or(HandleError::Unavailable)?;
         let raw = RawWindowHandle::Wayland(WaylandWindowHandle::new(ptr));
         Ok(unsafe { WindowHandle::borrow_raw(raw) })
@@ -86,7 +86,7 @@ impl HasWindowHandle for WaylandWindow {
 
 impl HasDisplayHandle for WaylandWindow {
     fn display_handle(&self) -> Result<DisplayHandle<'_>, HandleError> {
-        let ptr = NonNull::new(self.connection.display().id().as_ptr() as *mut c_void)
+        let ptr = NonNull::new(self.connection.display().id().as_ptr().cast::<c_void>())
             .ok_or(HandleError::Unavailable)?;
         let raw = RawDisplayHandle::Wayland(WaylandDisplayHandle::new(ptr));
         Ok(unsafe { DisplayHandle::borrow_raw(raw) })
@@ -94,11 +94,11 @@ impl HasDisplayHandle for WaylandWindow {
 }
 
 #[derive(Resource)]
-struct OverlayWindowEvents(Mutex<mpsc::Receiver<Event>>);
+struct WindowEvents(Mutex<mpsc::Receiver<Event>>);
 
-pub struct OverlayPlugin;
+pub struct WindowPlugin;
 
-impl Plugin for OverlayPlugin {
+impl Plugin for WindowPlugin {
     fn build(&self, app: &mut App) {
         let connection = Connection::connect_to_env().unwrap();
 
@@ -113,7 +113,7 @@ impl Plugin for OverlayPlugin {
             &surface,
             None,
             zwlr_layer_shell_v1::Layer::Overlay,
-            "bevy".into(),
+            String::new(),
             &qh,
             (),
         );
@@ -122,9 +122,9 @@ impl Plugin for OverlayPlugin {
         layer.set_exclusive_zone(-1);
         layer.set_keyboard_interactivity(KeyboardInteractivity::None);
 
-        let empty = compositor.create_region(&qh, ());
-        surface.set_input_region(Some(&empty));
-        empty.destroy();
+        let region = compositor.create_region(&qh, ());
+        surface.set_input_region(Some(&region));
+        region.destroy();
         surface.commit();
 
         let (event_tx, event_rx) = mpsc::channel();
@@ -144,8 +144,8 @@ impl Plugin for OverlayPlugin {
             let _ = state.0.send(Event::Closed);
         });
 
-        app.insert_resource(OverlayWindowEvents(Mutex::new(event_rx)))
-            .add_systems(Update, update_overlay_window);
+        app.insert_resource(WindowEvents(Mutex::new(event_rx)))
+            .add_systems(Update, update_window);
         app.world_mut().spawn((
             Window {
                 resolution: WindowResolution::new(width, height),
@@ -164,8 +164,8 @@ impl Plugin for OverlayPlugin {
     }
 }
 
-fn update_overlay_window(
-    events: Res<OverlayWindowEvents>,
+fn update_window(
+    events: Res<WindowEvents>,
     mut window: Single<&mut Window, With<PrimaryWindow>>,
     mut exit: MessageWriter<AppExit>,
 ) {
@@ -173,7 +173,7 @@ fn update_overlay_window(
     while let Ok(event) = rx.try_recv() {
         match event {
             Event::Configure(w, h) if w > 0 && h > 0 => {
-                window.resolution = WindowResolution::new(w, h)
+                window.resolution = WindowResolution::new(w, h);
             }
             Event::Closed => {
                 exit.write(AppExit::Success);

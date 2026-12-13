@@ -18,9 +18,9 @@ pub async fn proxy() {
 
     let server_addr: SocketAddr = args[0].parse().unwrap();
 
-    let c2s_key: [u8; 32] = key(&args[1]);
+    let c2s_key: [u8; 32] = parse_hex(&args[1]);
     let c2s_salt = args[2].parse::<u64>().unwrap().to_le_bytes();
-    let s2c_key: [u8; 32] = key(&args[3]);
+    let s2c_key: [u8; 32] = parse_hex(&args[3]);
     let s2c_salt = args[4].parse::<u64>().unwrap().to_le_bytes();
 
     let client = std::net::UdpSocket::from(unsafe { OwnedFd::from_raw_fd(0) });
@@ -121,10 +121,6 @@ fn nonce(salt: &[u8; 8], seq: u32) -> Nonce<U12> {
     nonce
 }
 
-fn hex(bytes: &[u8]) -> String {
-    bytes.iter().map(|byte| format!("{byte:02x}")).collect()
-}
-
-fn key<const N: usize>(value: &str) -> [u8; N] {
+fn parse_hex<const N: usize>(value: &str) -> [u8; N] {
     std::array::from_fn(|i| u8::from_str_radix(&value[i * 2..i * 2 + 2], 16).unwrap())
 }

@@ -4,13 +4,11 @@ use bevy::app::ScheduleRunnerPlugin;
 use bevy::prelude::*;
 use bevy::window::ExitCondition;
 
-use crate::overlay::OverlayPlugin;
-
 mod client;
 mod jam;
-mod overlay;
 mod proxy;
 mod server;
+mod window;
 
 fn main() {
     std::thread::spawn(move || {
@@ -28,7 +26,7 @@ fn main() {
                 exit_condition: ExitCondition::DontExit,
                 ..default()
             }),
-            OverlayPlugin,
+            window::WindowPlugin,
             ScheduleRunnerPlugin::run_loop(Duration::from_secs_f64(1.0 / 60.0)),
         ))
         .insert_resource(ClearColor(Color::NONE))

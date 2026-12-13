@@ -100,7 +100,7 @@ pub fn read(channels: &[&jam_schema::Protocol], buf: &[u8]) -> Result<Packet> {
     let mut entities = Vec::with_capacity(entity_count);
     for _ in 0..entity_count {
         reader.read::<2, u8>()?;
-        let id = 0x80000000 | reader.read::<16, u32>()?;
+        let id = 0x8000_0000 | reader.read::<16, u32>()?;
 
         if !reader.read_bit()? {
             return Err(ErrorKind::InvalidData.into());
@@ -191,8 +191,8 @@ pub fn read(channels: &[&jam_schema::Protocol], buf: &[u8]) -> Result<Packet> {
         entities.push(Entity {
             id,
             statescript,
-            _2: _2,
-            _3: _3,
+            _2,
+            _3,
         });
     }
 

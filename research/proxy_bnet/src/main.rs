@@ -1,4 +1,5 @@
 use std::collections::HashMap;
+use std::fmt::Write as _;
 use std::fs::File;
 use std::net::SocketAddr;
 use std::os::fd::OwnedFd;
@@ -236,8 +237,8 @@ async fn main() {
                         }
                     }
 
-                    let host = host.unwrap().to_owned();
-                    let cid = cid.unwrap().to_string();
+                    let host = host.unwrap();
+                    let cid = cid.unwrap();
                     let [k0, k1, k2, k3] = keys.map(Option::unwrap);
 
                     let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
@@ -254,7 +255,7 @@ async fn main() {
                         )
                         .args([
                             host.to_string(),
-                            cid,
+                            cid.to_string(),
                             hex(&k0),
                             hex(&k1),
                             hex(&k2),
@@ -287,12 +288,18 @@ async fn main() {
 }
 
 fn hex(bytes: &[u8]) -> String {
-    bytes.iter().map(|byte| format!("{byte:02x}")).collect()
+    bytes.iter().fold(
+        String::with_capacity(bytes.len() * 2),
+        |mut output, byte| {
+            let _ = write!(output, "{byte:02x}");
+            output
+        },
+    )
 }
 
 fn fnv1a(name: &str) -> u32 {
-    name.bytes().fold(0x811C9DC5u32, |hash, byte| {
-        (hash ^ u32::from(byte)).wrapping_mul(0x01000193)
+    name.bytes().fold(0x811C_9DC5, |hash, byte| {
+        (hash ^ u32::from(byte)).wrapping_mul(0x0100_0193)
     })
 }
 
