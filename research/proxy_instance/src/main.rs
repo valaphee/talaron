@@ -7,7 +7,6 @@ use bevy::prelude::*;
 use bevy::window::ExitCondition;
 
 use crate::proxy::Event;
-use crate::proxy::server::EntityOperation;
 
 mod proxy;
 mod window;
@@ -53,32 +52,7 @@ fn process_proxy_events(
     while let Ok(event) = rx.try_recv() {
         match event {
             Event::Client(_packet) => {}
-            Event::Server(packet) => {
-                for entity in packet.entities {
-                    if let Some((_data, _)) = entity._2 {}
-
-                    match entity._3 {
-                        EntityOperation::None => {}
-                        EntityOperation::Create((_data, _)) => {
-                            entities
-                                .entry(entity.id)
-                                .or_insert_with(|| commands.spawn(EntityId(entity.id)).id());
-                        }
-                        EntityOperation::Update((_data, _)) => {
-                            let Some(&entity) = entities.get(&entity.id) else {
-                                continue;
-                            };
-                        }
-                        EntityOperation::Destroy => {
-                            let Some(entity) = entities.remove(&entity.id) else {
-                                continue;
-                            };
-
-                            commands.entity(entity).try_despawn();
-                        }
-                    }
-                }
-            }
+            Event::Server(packet) => for _entity in packet.entities {},
             Event::Closed => {
                 exit.write(AppExit::Success);
             }

@@ -51,11 +51,11 @@ pub fn read(channels: &[&jam_schema::Protocol], buf: &[u8]) -> Result<Option<Pac
 
         for index in 0..reliable + unreliable {
             if index < reliable {
-                reader.read::<32, u32>()?;
+                reader.read_to::<u32>()?;
             }
 
-            let channel = reader.read::<8, u8>()?;
-            let message_type = reader.read::<8, u8>()?;
+            let channel = reader.read_to::<u8>()?;
+            let message_type = reader.read_to::<u8>()?;
 
             let protocol = channels[channel as usize];
             let message_type = &protocol.messages[message_type as usize];
