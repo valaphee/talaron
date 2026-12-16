@@ -19,8 +19,8 @@ pub struct Entity {
     pub statescript: Option<Statescript>,
     pub _2_0:        Option<Vec<Entity_2_0>>,
     pub _2_1:        Option<Entity_2_1>,
-    pub _3:          Option<(Vec<u8>, u8)>,
-    pub _4:          EntityOperation,
+    pub movement:    Option<(Vec<u8>, u8)>,
+    pub operation:   EntityOperation,
 }
 
 #[derive(Debug)]
@@ -79,7 +79,7 @@ pub enum EntityOperation {
     None,
     Create((Vec<u8>, u8)),
     Update((Vec<u8>, u8)),
-    Destroy,
+    Delete,
 }
 
 pub fn read(channels: &[&jam_schema::Protocol], buf: &[u8]) -> Result<Packet> {
@@ -164,8 +164,8 @@ fn read_entity(reader: &mut impl BitRead) -> Result<Entity> {
             statescript: None,
             _2_0: None,
             _2_1: None,
-            _3: None,
-            _4: EntityOperation::None,
+            movement: None,
+            operation: EntityOperation::None,
         });
     }
 
@@ -175,8 +175,8 @@ fn read_entity(reader: &mut impl BitRead) -> Result<Entity> {
             statescript: None,
             _2_0: None,
             _2_1: None,
-            _3: None,
-            _4: EntityOperation::None,
+            movement: None,
+            operation: EntityOperation::None,
         });
     }
 
@@ -205,8 +205,8 @@ fn read_entity(reader: &mut impl BitRead) -> Result<Entity> {
             statescript,
             _2_0: None,
             _2_1: None,
-            _3: None,
-            _4: EntityOperation::None,
+            movement: None,
+            operation: EntityOperation::None,
         });
     }
 
@@ -219,12 +219,12 @@ fn read_entity(reader: &mut impl BitRead) -> Result<Entity> {
             statescript,
             _2_0,
             _2_1,
-            _3: None,
-            _4: EntityOperation::None,
+            movement: None,
+            operation: EntityOperation::None,
         });
     }
 
-    let _3 = if reader.read_bit()? {
+    let movement = if reader.read_bit()? {
         let bits = reader.read::<12, u32>()? - 12;
         Some(read_bits(reader, bits)?)
     } else {
@@ -237,12 +237,12 @@ fn read_entity(reader: &mut impl BitRead) -> Result<Entity> {
             statescript,
             _2_0,
             _2_1,
-            _3,
-            _4: EntityOperation::None,
+            movement,
+            operation: EntityOperation::None,
         });
     }
 
-    let _4 = match reader.read::<2, u8>()? {
+    let operation = match reader.read::<2, u8>()? {
         1 => {
             let bits = reader.read::<14, u32>()?;
             EntityOperation::Create(read_bits(reader, bits)?)
@@ -251,7 +251,7 @@ fn read_entity(reader: &mut impl BitRead) -> Result<Entity> {
             let bits = reader.read::<14, u32>()?;
             EntityOperation::Update(read_bits(reader, bits)?)
         }
-        3 => EntityOperation::Destroy,
+        3 => EntityOperation::Delete,
         _ => EntityOperation::None,
     };
 
@@ -262,8 +262,8 @@ fn read_entity(reader: &mut impl BitRead) -> Result<Entity> {
         statescript,
         _2_0,
         _2_1,
-        _3,
-        _4,
+        movement,
+        operation,
     })
 }
 

@@ -15,14 +15,14 @@ pub struct Packet {
 
 #[derive(Debug, Clone)]
 pub struct Command {
-    pub frame:   u32,
-    pub r#move:  [i8; 2],
-    pub look:    [i8; 2],
-    pub rotx:    i16,
-    pub roty:    i16,
-    pub buttons: Buttons,
-    pub _6:      u8,
-    pub _7:      u16,
+    pub frame:    u32,
+    pub throttle: [i8; 2],
+    pub facing:   [i8; 2],
+    pub yaw:      i16,
+    pub pitch:    i16,
+    pub buttons:  Buttons,
+    pub _6:       u8,
+    pub _7:       u16,
 }
 
 bitflags! {
@@ -91,14 +91,14 @@ pub fn read(channels: &[&jam_schema::Protocol], buf: &[u8]) -> Result<Option<Pac
 
 fn read_command(reader: &mut impl BitRead) -> Result<Command> {
     Ok(Command {
-        frame:   reader.read_to()?,
-        r#move:  read_axes(reader, [0, 0])?,
-        look:    read_axes(reader, [0, 0])?,
-        rotx:    reader.read_to()?,
-        roty:    reader.read_to()?,
-        buttons: Buttons::from_bits_retain(reader.read::<24, u32>()?),
-        _6:      reader.read_to()?,
-        _7:      reader.read_to()?,
+        frame:    reader.read_to()?,
+        throttle: read_axes(reader, [0, 0])?,
+        facing:   read_axes(reader, [0, 0])?,
+        yaw:      reader.read_to()?,
+        pitch:    reader.read_to()?,
+        buttons:  Buttons::from_bits_retain(reader.read::<24, u32>()?),
+        _6:       reader.read_to()?,
+        _7:       reader.read_to()?,
     })
 }
 
@@ -121,11 +121,11 @@ fn read_command_delta(reader: &mut impl BitRead, command: &Command) -> Result<Co
         return Ok(command);
     }
 
-    command.r#move = read_axes(reader, command.r#move)?;
-    command.look = read_axes(reader, command.look)?;
+    command.throttle = read_axes(reader, command.throttle)?;
+    command.facing = read_axes(reader, command.facing)?;
 
     if reader.read_bit()? {
-        command.rotx = command.rotx.wrapping_add(if reader.read_bit()? {
+        command.yaw = command.yaw.wrapping_add(if reader.read_bit()? {
             reader.read::<8, i16>()?
         } else if reader.read_bit()? {
             reader.read::<10, i16>()?
@@ -135,7 +135,7 @@ fn read_command_delta(reader: &mut impl BitRead, command: &Command) -> Result<Co
     }
 
     if reader.read_bit()? {
-        command.roty = command.roty.wrapping_add(if reader.read_bit()? {
+        command.pitch = command.pitch.wrapping_add(if reader.read_bit()? {
             reader.read::<8, i16>()?
         } else if reader.read_bit()? {
             reader.read::<10, i16>()?
