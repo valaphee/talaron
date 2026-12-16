@@ -17,8 +17,8 @@ pub struct Packet {
 pub struct Entity {
     pub id:          u32,
     pub statescript: Option<Statescript>,
-    pub _2_0:        Option<Vec<Entity_2_0>>,
-    pub _2_1:        Option<Entity_2_1>,
+    pub shots:       Option<Vec<Shot>>,
+    pub projectile:  Option<Projectile>,
     pub movement:    Option<(Vec<u8>, u8)>,
     pub operation:   EntityOperation,
 }
@@ -33,45 +33,45 @@ pub struct Statescript {
 }
 
 #[derive(Debug)]
-pub struct Entity_2_0 {
-    _0:  u32,
-    _1:  u32,
-    _2:  Option<f32>,
-    _3:  (),
-    _4:  u32,
-    _5:  u32,
-    _6:  u8,
-    _7:  u32,
-    _8:  Option<u32>,
-    _9:  u32,
-    _10: [f32; 3],
-    _11: u32,
-    _12: Option<[f32; 3]>,
-    _13: Option<Vec<Option<(bool, u32)>>>,
-    _14: (),
+pub struct Shot {
+    frame:     u32,
+    ordinal:   u32,
+    spread:    Option<f32>,
+    _3:        (),
+    _4:        u32,
+    _5:        u32,
+    _6:        u8,
+    _7:        u32,
+    _8:        Option<u32>,
+    _9:        u32,
+    origin:    [f32; 3],
+    direction: u32,
+    _12:       Option<[f32; 3]>,
+    _13:       Option<Vec<Option<(bool, u32)>>>,
+    _14:       (),
 }
 
 #[derive(Debug)]
-pub struct Entity_2_1 {
-    _0:  u32,
-    _1:  u32,
-    _2:  Option<u8>,
-    _3:  bool,
-    _4:  [f32; 3],
-    _5:  Option<[f32; 3]>,
-    _6:  Option<f32>,
-    _7:  Option<u32>,
-    _8:  (),
-    _9:  Option<(u8, u32, bool)>,
-    _10: (),
-    _11: Option<u32>,
-    _12: Option<u32>,
-    _13: Option<u32>,
-    _14: (),
-    _15: Option<(u8, u32, u32)>,
-    _16: (),
-    _17: Option<(f32, f32, u32)>,
-    _18: (),
+pub struct Projectile {
+    _0:       u32,
+    _1:       u32,
+    _2:       Option<u8>,
+    _3:       bool,
+    position: [f32; 3],
+    velocity: Option<[f32; 3]>,
+    _6:       Option<f32>,
+    _7:       Option<u32>,
+    _8:       (),
+    _9:       Option<(u8, u32, bool)>,
+    _10:      (),
+    _11:      Option<u32>,
+    _12:      Option<u32>,
+    _13:      Option<u32>,
+    _14:      (),
+    _15:      Option<(u8, u32, u32)>,
+    _16:      (),
+    _17:      Option<(f32, f32, u32)>,
+    _18:      (),
 }
 
 #[derive(Debug)]
@@ -162,8 +162,8 @@ fn read_entity(reader: &mut impl BitRead) -> Result<Entity> {
         return Ok(Entity {
             id,
             statescript: None,
-            _2_0: None,
-            _2_1: None,
+            shots: None,
+            projectile: None,
             movement: None,
             operation: EntityOperation::None,
         });
@@ -173,8 +173,8 @@ fn read_entity(reader: &mut impl BitRead) -> Result<Entity> {
         return Ok(Entity {
             id,
             statescript: None,
-            _2_0: None,
-            _2_1: None,
+            shots: None,
+            projectile: None,
             movement: None,
             operation: EntityOperation::None,
         });
@@ -203,22 +203,22 @@ fn read_entity(reader: &mut impl BitRead) -> Result<Entity> {
         return Ok(Entity {
             id,
             statescript,
-            _2_0: None,
-            _2_1: None,
+            shots: None,
+            projectile: None,
             movement: None,
             operation: EntityOperation::None,
         });
     }
 
-    let _2_0 = read_entity_2_0(reader)?;
-    let _2_1 = read_entity_2_1(reader)?;
+    let shots = read_shots(reader)?;
+    let projectile = read_projectile(reader)?;
 
     if !reader.read_bit()? {
         return Ok(Entity {
             id,
             statescript,
-            _2_0,
-            _2_1,
+            shots,
+            projectile,
             movement: None,
             operation: EntityOperation::None,
         });
@@ -235,8 +235,8 @@ fn read_entity(reader: &mut impl BitRead) -> Result<Entity> {
         return Ok(Entity {
             id,
             statescript,
-            _2_0,
-            _2_1,
+            shots,
+            projectile,
             movement,
             operation: EntityOperation::None,
         });
@@ -260,24 +260,24 @@ fn read_entity(reader: &mut impl BitRead) -> Result<Entity> {
     Ok(Entity {
         id,
         statescript,
-        _2_0,
-        _2_1,
+        shots,
+        projectile,
         movement,
         operation,
     })
 }
 
-fn read_entity_2_0(reader: &mut impl BitRead) -> Result<Option<Vec<Entity_2_0>>> {
+fn read_shots(reader: &mut impl BitRead) -> Result<Option<Vec<Shot>>> {
     Ok(if reader.read_bit()? {
-        let mut inner = Vec::new();
+        let mut inner = Vec::<Shot>::new();
         while reader.read_bit()? {
-            let _0 = if inner.is_empty() {
-                read_var_a::<8, 16, 32>(reader)?
+            let frame = if let Some(last) = inner.last() {
+                read_var_a::<4, 8, 32>(reader)? + last.frame
             } else {
-                read_var_a::<4, 8, 32>(reader)?
+                read_var_a::<8, 16, 32>(reader)?
             };
-            let _1 = read_var_a::<4, 8, 16>(reader)?;
-            let _2 = if reader.read_bit()? {
+            let ordinal = read_var_a::<4, 8, 16>(reader)?;
+            let spread = if reader.read_bit()? {
                 Some(reader.read_to::<f32>()?)
             } else {
                 None
@@ -295,12 +295,12 @@ fn read_entity_2_0(reader: &mut impl BitRead) -> Result<Option<Vec<Entity_2_0>>>
                 None
             };
             let _9 = read_var_a::<4, 8, 16>(reader)?;
-            let _10 = [
+            let origin = [
                 reader.read_to::<f32>()?,
                 reader.read_to::<f32>()?,
                 reader.read_to::<f32>()?,
             ];
-            let _11 = reader.read_to::<u32>()?;
+            let direction = reader.read_to::<u32>()?;
             let _12 = if reader.read_bit()? {
                 Some([
                     reader.read_to::<f32>()?,
@@ -332,10 +332,10 @@ fn read_entity_2_0(reader: &mut impl BitRead) -> Result<Option<Vec<Entity_2_0>>>
                 return Err(ErrorKind::Unsupported.into());
             };
 
-            inner.push(Entity_2_0 {
-                _0,
-                _1,
-                _2,
+            inner.push(Shot {
+                frame,
+                ordinal,
+                spread,
                 _3,
                 _4,
                 _5,
@@ -343,8 +343,8 @@ fn read_entity_2_0(reader: &mut impl BitRead) -> Result<Option<Vec<Entity_2_0>>>
                 _7,
                 _8,
                 _9,
-                _10,
-                _11,
+                origin,
+                direction,
                 _12,
                 _13,
                 _14,
@@ -357,7 +357,7 @@ fn read_entity_2_0(reader: &mut impl BitRead) -> Result<Option<Vec<Entity_2_0>>>
     })
 }
 
-fn read_entity_2_1(reader: &mut impl BitRead) -> Result<Option<Entity_2_1>> {
+fn read_projectile(reader: &mut impl BitRead) -> Result<Option<Projectile>> {
     Ok(if reader.read_bit()? {
         let _0 = read_var_a::<8, 16, 32>(reader)?;
         let _1 = read_var_a::<8, 16, 32>(reader)?;
@@ -367,12 +367,12 @@ fn read_entity_2_1(reader: &mut impl BitRead) -> Result<Option<Entity_2_1>> {
             None
         };
         let _3 = reader.read_bit()?;
-        let _4 = [
+        let position = [
             reader.read_to::<f32>()?,
             reader.read_to::<f32>()?,
             reader.read_to::<f32>()?,
         ];
-        let _5 = if reader.read_bit()? {
+        let velocity = if reader.read_bit()? {
             Some([
                 reader.read_to::<f32>()?,
                 reader.read_to::<f32>()?,
@@ -494,13 +494,13 @@ fn read_entity_2_1(reader: &mut impl BitRead) -> Result<Option<Entity_2_1>> {
             }
         };
 
-        Some(Entity_2_1 {
+        Some(Projectile {
             _0,
             _1,
             _2,
             _3,
-            _4,
-            _5,
+            position,
+            velocity,
             _6,
             _7,
             _8,
@@ -553,4 +553,22 @@ fn read_bits(reader: &mut impl BitRead, bits: u32) -> Result<(Vec<u8>, u8)> {
     }
 
     Ok((_bytes, trailing_bits as u8))
+}
+
+pub fn read_entity_create(reader: &mut impl BitRead) -> Result<()> {
+    Ok(())
+}
+
+pub fn read_entity_update(reader: &mut impl BitRead) -> Result<()> {
+    for _ in 0..reader.read_to::<u8>()? {
+        match reader.read_to::<u8>()? {
+            _ => return Err(ErrorKind::Unsupported.into()),
+        }
+    }
+
+    Ok(())
+}
+
+pub fn read_movement(reader: &mut impl BitRead) -> Result<()> {
+    Ok(())
 }

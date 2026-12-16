@@ -40,6 +40,13 @@ fn main() {
         .run();
 }
 
+fn setup(mut commands: Commands) {
+    commands.spawn(Camera3d::default());
+}
+
+#[derive(Component)]
+struct EntityId(u32);
+
 #[derive(Resource)]
 struct ProxyEvents(Mutex<mpsc::Receiver<proxy::Event>>);
 
@@ -99,11 +106,4 @@ fn process_proxy_events(
             }
         }
     }
-}
-
-#[derive(Component)]
-struct EntityId(u32);
-
-fn setup(mut commands: Commands) {
-    commands.spawn(Camera3d::default());
 }
