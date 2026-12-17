@@ -19,7 +19,7 @@ pub struct Field {
     pub size:      usize,
     pub type_name: Option<String>,
     pub value:     u32,
-    pub fields:    Vec<Field>,
+    pub fields:    Vec<Self>,
 }
 
 pub fn parse(xml: &str) -> Vec<Protocol> {

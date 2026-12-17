@@ -178,7 +178,6 @@ fn process_window_events(
             Event::Closed => {
                 exit.write(AppExit::Success);
             }
-            _ => {}
         }
     }
 }

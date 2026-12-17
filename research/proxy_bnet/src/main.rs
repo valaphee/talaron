@@ -18,26 +18,26 @@ const PROTOCOL: &str = "v1.rpc.battle.net";
 
 #[tokio::main]
 async fn main() {
-    rustls::crypto::aws_lc_rs::default_provider()
-        .install_default()
-        .unwrap();
-
     let tls_acceptor = TlsAcceptor::from(Arc::new({
-        let mut config = rustls::ServerConfig::builder()
-            .with_no_client_auth()
-            .with_single_cert(
-                rustls_pemfile::certs(&mut std::io::BufReader::new(
-                    File::open("fullchain.pem").unwrap(),
-                ))
-                .collect::<Result<Vec<_>, _>>()
-                .unwrap(),
-                rustls_pemfile::private_key(&mut std::io::BufReader::new(
-                    File::open("privkey.pem").unwrap(),
-                ))
-                .unwrap()
-                .unwrap(),
-            )
-            .unwrap();
+        let mut config = rustls::ServerConfig::builder_with_provider(Arc::new(
+            rustls::crypto::aws_lc_rs::default_provider(),
+        ))
+        .with_safe_default_protocol_versions()
+        .unwrap()
+        .with_no_client_auth()
+        .with_single_cert(
+            rustls_pemfile::certs(&mut std::io::BufReader::new(
+                File::open("fullchain.pem").unwrap(),
+            ))
+            .collect::<Result<Vec<_>, _>>()
+            .unwrap(),
+            rustls_pemfile::private_key(&mut std::io::BufReader::new(
+                File::open("privkey.pem").unwrap(),
+            ))
+            .unwrap()
+            .unwrap(),
+        )
+        .unwrap();
 
         config.alpn_protocols = vec![b"http/1.1".to_vec()];
         config

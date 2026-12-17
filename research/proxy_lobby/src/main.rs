@@ -1,12 +1,12 @@
 use std::fmt::Write as _;
 use std::net::{SocketAddr, UdpSocket};
-use std::os::fd::{FromRawFd, OwnedFd};
+use std::os::fd::{FromRawFd as _, OwnedFd};
 
 use bytes::{Buf as _, BufMut as _, BytesMut};
-use futures_util::{SinkExt, StreamExt};
-use hmac::{Hmac, KeyInit, Mac};
+use futures_util::{SinkExt as _, StreamExt as _};
+use hmac::{Hmac, KeyInit as _, Mac as _};
 use panama::Panama;
-use panama::cipher::{KeyIvInit, StreamCipher};
+use panama::cipher::{KeyIvInit as _, StreamCipher as _};
 use sha1::{Digest as _, Sha1};
 use sha2::Sha256;
 use tokio::io::{AsyncReadExt as _, AsyncWriteExt as _};

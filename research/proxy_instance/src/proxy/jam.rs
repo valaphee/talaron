@@ -16,10 +16,10 @@ pub enum Value {
     F32(f32),
     F64(f64),
     String(String),
-    Struct(Vec<(String, Value)>),
+    Struct(Vec<(String, Self)>),
     Object(Vec<u8>),
-    Array(Vec<Value>),
-    ArrayFixed(Vec<Value>),
+    Array(Vec<Self>),
+    ArrayFixed(Vec<Self>),
 }
 
 impl Value {
@@ -191,14 +191,14 @@ impl Value {
         value
     }
 
-    pub fn as_slice(&self) -> &[Value] {
+    pub fn as_slice(&self) -> &[Self] {
         let (Self::Array(values) | Self::ArrayFixed(values)) = self else {
             panic!();
         };
         values
     }
 
-    pub fn as_slice_mut(&mut self) -> &mut [Value] {
+    pub fn as_slice_mut(&mut self) -> &mut [Self] {
         let (Self::Array(values) | Self::ArrayFixed(values)) = self else {
             panic!();
         };
@@ -207,9 +207,9 @@ impl Value {
 }
 
 impl Index<&str> for Value {
-    type Output = Value;
+    type Output = Self;
 
-    fn index(&self, name: &str) -> &Self::Output {
+    fn index(&self, name: &str) -> &Self {
         let Self::Struct(fields) = self else {
             panic!();
         };
@@ -223,7 +223,7 @@ impl Index<&str> for Value {
 }
 
 impl IndexMut<&str> for Value {
-    fn index_mut(&mut self, name: &str) -> &mut Self::Output {
+    fn index_mut(&mut self, name: &str) -> &mut Self {
         let Self::Struct(fields) = self else {
             panic!();
         };
@@ -279,6 +279,10 @@ fn read_value(
     field: &jam_schema::Field,
     reader: &mut impl BitRead,
 ) -> Result<Value> {
+    if field.value != 0 {
+        return Err(ErrorKind::Unsupported.into()); // special encoding
+    }
+
     Ok(match type_name {
         "Bool" => Value::Bool(reader.read_bit()?),
         "U8" => Value::U8(reader.read_to()?),
@@ -317,9 +321,11 @@ fn read_value(
             } else if !reader.read_bit()? {
                 0
             } else if reader.read_bit()? {
-                reader.read_unsigned::<8, u16>()? as usize
+                reader.read_to::<u8>()? as usize
+            } else if reader.read_bit()? {
+                reader.read_to::<u16>()? as usize
             } else {
-                return Err(ErrorKind::Unsupported.into());
+                reader.read_to::<u32>()? as usize
             };
 
             let type_name = field.type_name.as_deref().ok_or(ErrorKind::InvalidInput)?;
