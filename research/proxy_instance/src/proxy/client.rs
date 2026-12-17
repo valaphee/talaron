@@ -60,7 +60,7 @@ pub fn read(channels: &[&jam_schema::Protocol], buf: &[u8]) -> Result<Option<Pac
             let protocol = channels[channel as usize];
             let message_type = &protocol.messages[message_type as usize];
 
-            let _message = jam::read(message_type, &mut reader)?;
+            let message = jam::read(message_type, &mut reader)?;
         }
     }
 

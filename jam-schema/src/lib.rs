@@ -18,6 +18,7 @@ pub struct Field {
     pub r#type:    String,
     pub size:      usize,
     pub type_name: Option<String>,
+    pub value:     u32,
     pub fields:    Vec<Field>,
 }
 
@@ -81,6 +82,7 @@ fn parse_fields(reader: &mut Reader<&[u8]>, end: &str) -> Vec<Field> {
                     r#type:    type_name.to_owned(),
                     size:      attr(&element, "Size").map_or(0, |size| size.parse().unwrap()),
                     type_name: attr(&element, "TypeName"),
+                    value:     attr(&element, "Value").map_or(0, |extra| extra.parse().unwrap()),
                     fields:    parse_fields(reader, type_name),
                 });
             }

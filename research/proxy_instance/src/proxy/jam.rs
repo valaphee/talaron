@@ -236,6 +236,40 @@ impl IndexMut<&str> for Value {
     }
 }
 
+impl std::fmt::Debug for Value {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            Self::Bool(value) => value.fmt(f),
+            Self::U8(value) => value.fmt(f),
+            Self::S8(value) => value.fmt(f),
+            Self::U16(value) => value.fmt(f),
+            Self::S16(value) => value.fmt(f),
+            Self::U32(value) => value.fmt(f),
+            Self::S32(value) => value.fmt(f),
+            Self::U64(value) => value.fmt(f),
+            Self::S64(value) => value.fmt(f),
+            Self::F32(value) => value.fmt(f),
+            Self::F64(value) => value.fmt(f),
+            Self::String(value) => value.fmt(f),
+            Self::Struct(fields) => {
+                let mut debug = f.debug_struct("");
+                for (name, value) in fields {
+                    debug.field(name, value);
+                }
+                debug.finish()
+            }
+            Self::Object(bytes) => {
+                write!(f, "0x")?;
+                for byte in bytes {
+                    write!(f, "{byte:02x}")?;
+                }
+                Ok(())
+            }
+            Self::Array(values) | Self::ArrayFixed(values) => values.fmt(f),
+        }
+    }
+}
+
 pub fn read(message: &jam_schema::Message, reader: &mut impl BitRead) -> Result<Value> {
     Ok(Value::Struct(read_fields(&message.fields, reader)?))
 }

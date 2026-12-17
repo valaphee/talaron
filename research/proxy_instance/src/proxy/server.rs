@@ -57,11 +57,7 @@ pub fn read(channels: &[&jam_schema::Protocol], buf: &[u8]) -> Result<Packet> {
             let protocol = channels[channel as usize];
             let message_type = &protocol.messages[message_type as usize];
 
-            if matches!(message_type.id, 25000..=25002) {
-                return Err(ErrorKind::Unsupported.into());
-            }
-
-            let _message = jam::read(message_type, &mut reader)?;
+            let message = jam::read(message_type, &mut reader)?;
         }
     }
 

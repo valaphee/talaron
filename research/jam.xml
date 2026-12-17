@@ -13458,65 +13458,65 @@
   </Protocol>
   <Protocol Name="ClientInCombat" Crc="0x1DDAA32C">
     <Message Id="25000" Name="25000">
-      <U8 Name="0" />
-      <Struct Name="1">
+      <U8 Name="0" Value="3" />
+      <Struct Name="1" Value="8">
         <U32 Name="id" />
       </Struct>
-      <Struct Name="2">
+      <Struct Name="2" Value="8">
         <U32 Name="id" />
       </Struct>
-      <Struct Name="3">
+      <Struct Name="3" Value="8">
         <U32 Name="id" />
       </Struct>
-      <Struct Name="4">
+      <Struct Name="4" Value="2">
         <F32 Name="x" />
         <F32 Name="y" />
         <F32 Name="z" />
       </Struct>
-      <Struct Name="5">
+      <Struct Name="5" Value="1">
         <F32 Name="x" />
         <F32 Name="y" />
         <F32 Name="z" />
       </Struct>
-      <Struct Name="6">
+      <Struct Name="6" Value="1">
         <F32 Name="x" />
         <F32 Name="y" />
         <F32 Name="z" />
       </Struct>
-      <Struct Name="7">
+      <Struct Name="7" Value="2">
         <F32 Name="x" />
         <F32 Name="y" />
         <F32 Name="z" />
       </Struct>
-      <Struct Name="8">
+      <Struct Name="8" Value="1">
         <F32 Name="x" />
         <F32 Name="y" />
         <F32 Name="z" />
       </Struct>
-      <Struct Name="9">
+      <Struct Name="9" Value="1">
         <F32 Name="x" />
         <F32 Name="y" />
         <F32 Name="z" />
       </Struct>
       <Array Name="10" TypeName="Bool" />
-      <F32 Name="11" />
+      <F32 Name="11" Value="7" />
       <U32 Name="12" />
-      <U16 Name="13" />
+      <U16 Name="13" Value="5" />
       <U16 Name="14" />
-      <F32 Name="15" />
+      <F32 Name="15" Value="7" />
       <Bool Name="16" />
-      <Array Name="17" TypeName="F32" />
+      <Array Name="17" TypeName="F32" Value="6" />
       <Array Name="18" TypeName="U32" />
-      <U8 Name="19" />
+      <U8 Name="19" Value="4" />
     </Message>
     <Message Id="25001" Name="25001">
-      <U16 Name="0" />
-      <Struct Name="1">
+      <U16 Name="0" Value="5" />
+      <Struct Name="1" Value="1">
         <F32 Name="x" />
         <F32 Name="y" />
         <F32 Name="z" />
       </Struct>
-      <Struct Name="2">
+      <Struct Name="2" Value="2">
         <F32 Name="x" />
         <F32 Name="y" />
         <F32 Name="z" />
@@ -13537,13 +13537,13 @@
       </Struct>
     </Message>
     <Message Id="25002" Name="25002">
-      <U16 Name="0" />
-      <Struct Name="1">
+      <U16 Name="0" Value="5" />
+      <Struct Name="1" Value="1">
         <F32 Name="x" />
         <F32 Name="y" />
         <F32 Name="z" />
       </Struct>
-      <Struct Name="2">
+      <Struct Name="2" Value="2">
         <F32 Name="x" />
         <F32 Name="y" />
         <F32 Name="z" />

@@ -59,7 +59,7 @@ def cstring(address):
 
 def _struct(parent, address):
     while (pos := offset(address, 0x30)) is not None:
-        name, type, array_count, struct_type = struct.unpack_from("<QI8xiQ", data, pos)
+        name, type, array_count, struct_type, value = struct.unpack_from("<QI8xiQ12xI", data, pos)
 
         if type == 17:
             return True
@@ -81,6 +81,9 @@ def _struct(parent, address):
 
         if type == 14 and not _struct(elem, struct_type):
             return False
+
+        if value != 0:
+            elem.set("Value", str(value))
 
         address += 0x30
 
