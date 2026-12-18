@@ -7,6 +7,7 @@ use super::jam;
 #[derive(Debug)]
 pub struct Packet {
     pub frame:     u32,
+    pub messages:  Vec<(u32, jam::Value)>,
     pub frame_ack: u32,
     pub flags:     u8,
     pub _3:        Vec<u16>,
@@ -42,14 +43,18 @@ pub fn read(channels: &[&jam_schema::Protocol], buf: &[u8]) -> Result<Packet> {
 
     let frame = read_1_2::<18, 24, u32>(&mut reader)?;
 
+    let mut messages = Vec::new();
+
     if reader.read_bit()? {
         let reliable = reader.read::<4, u8>()?;
         let unreliable = reader.read::<4, u8>()?;
 
         for index in 0..reliable + unreliable {
-            if index < reliable {
-                reader.read_to::<u32>()?;
-            }
+            let seq = if index < reliable {
+                reader.read_to::<u32>()?
+            } else {
+                0
+            };
 
             let channel = reader.read_to::<u8>()?;
             let message_type = reader.read_to::<u8>()?;
@@ -57,7 +62,7 @@ pub fn read(channels: &[&jam_schema::Protocol], buf: &[u8]) -> Result<Packet> {
             let protocol = channels[channel as usize];
             let message_type = &protocol.messages[message_type as usize];
 
-            let message = jam::read(message_type, &mut reader)?;
+            messages.push((seq, jam::read(message_type, &mut reader)?));
         }
     }
 
@@ -81,6 +86,7 @@ pub fn read(channels: &[&jam_schema::Protocol], buf: &[u8]) -> Result<Packet> {
 
     Ok(Packet {
         frame,
+        messages,
         frame_ack,
         flags,
         _3,
@@ -89,11 +95,12 @@ pub fn read(channels: &[&jam_schema::Protocol], buf: &[u8]) -> Result<Packet> {
 }
 
 fn read_entity(reader: &mut impl BitRead) -> Result<Entity> {
-    let id = if reader.read_bit()? {
-        reader.read::<17, u32>()?
-    } else {
-        reader.read::<30, u32>()?
-    } | 0x8000_0000;
+    let id = 0x8000_0000
+        | if reader.read_bit()? {
+            reader.read::<17, u32>()?
+        } else {
+            reader.read::<30, u32>()?
+        };
 
     if !reader.read_bit()? {
         return Ok(Entity {

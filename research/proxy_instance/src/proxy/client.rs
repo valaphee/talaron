@@ -7,6 +7,12 @@ use super::jam;
 
 #[derive(Debug)]
 pub struct Packet {
+    pub messages: Vec<(u32, jam::Value)>,
+    pub commands: Option<Commands>,
+}
+
+#[derive(Debug)]
+pub struct Commands {
     pub _0:       u32,
     pub _1:       u16,
     pub _2:       u8,
@@ -42,17 +48,21 @@ bitflags! {
     }
 }
 
-pub fn read(channels: &[&jam_schema::Protocol], buf: &[u8]) -> Result<Option<Packet>> {
+pub fn read(channels: &[&jam_schema::Protocol], buf: &[u8]) -> Result<Packet> {
     let mut reader = BitReader::<_, LittleEndian>::new(buf);
+
+    let mut messages = Vec::new();
 
     if reader.read_bit()? {
         let reliable = reader.read::<4, u8>()?;
         let unreliable = reader.read::<4, u8>()?;
 
         for index in 0..reliable + unreliable {
-            if index < reliable {
-                reader.read_to::<u32>()?;
-            }
+            let seq = if index < reliable {
+                reader.read_to::<u32>()?
+            } else {
+                0
+            };
 
             let channel = reader.read_to::<u8>()?;
             let message_type = reader.read_to::<u8>()?;
@@ -60,33 +70,35 @@ pub fn read(channels: &[&jam_schema::Protocol], buf: &[u8]) -> Result<Option<Pac
             let protocol = channels[channel as usize];
             let message_type = &protocol.messages[message_type as usize];
 
-            let message = jam::read(message_type, &mut reader)?;
+            messages.push((seq, jam::read(message_type, &mut reader)?));
         }
     }
 
-    if !reader.read_bit()? {
-        return Ok(None);
-    }
+    let commands = if reader.read_bit()? {
+        let _0 = reader.read_to()?;
+        let _1 = reader.read_to()?;
+        let _2 = reader.read_to()?;
 
-    let _0 = reader.read_to()?;
-    let _1 = reader.read_to()?;
-    let _2 = reader.read_to()?;
-
-    let command_count = reader.read_to::<u8>()?;
-    let mut commands = Vec::with_capacity(command_count as usize);
-    if command_count != 0 {
-        commands.push(read_command(&mut reader)?);
-        for _ in 1..command_count {
-            commands.push(read_command_delta(&mut reader, commands.last().unwrap())?);
+        let command_count = reader.read_to::<u8>()?;
+        let mut commands = Vec::with_capacity(command_count as usize);
+        if command_count != 0 {
+            commands.push(read_command(&mut reader)?);
+            for _ in 1..command_count {
+                commands.push(read_command_delta(&mut reader, commands.last().unwrap())?);
+            }
         }
-    }
 
-    Ok(Some(Packet {
-        _0,
-        _1,
-        _2,
-        commands,
-    }))
+        Some(Commands {
+            _0,
+            _1,
+            _2,
+            commands,
+        })
+    } else {
+        None
+    };
+
+    Ok(Packet { messages, commands })
 }
 
 fn read_command(reader: &mut impl BitRead) -> Result<Command> {

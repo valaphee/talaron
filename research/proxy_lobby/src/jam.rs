@@ -358,11 +358,6 @@ fn read_value(
     field: &jam_schema::Field,
     reader: &mut impl BitRead,
 ) -> Result<Value> {
-    // special encoding
-    if field.value != 0 {
-        return Err(ErrorKind::Unsupported.into());
-    }
-
     Ok(match type_name {
         "Bool" => Value::Bool(reader.read_bit()?),
         "U8" => {
@@ -407,7 +402,6 @@ fn read_value(
         }
         "String" => {
             reader.byte_align();
-
             let mut bytes = Vec::new();
 
             loop {

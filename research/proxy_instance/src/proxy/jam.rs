@@ -279,24 +279,34 @@ fn read_value(
     field: &jam_schema::Field,
     reader: &mut impl BitRead,
 ) -> Result<Value> {
-    // special encoding
-    if field.value != 0 {
-        return Err(ErrorKind::Unsupported.into());
-    }
-
-    Ok(match type_name {
-        "Bool" => Value::Bool(reader.read_bit()?),
-        "U8" => Value::U8(reader.read_to()?),
-        "S8" => Value::S8(reader.read_to()?),
-        "U16" => Value::U16(reader.read_to()?),
-        "S16" => Value::S16(reader.read_to()?),
-        "U32" => Value::U32(reader.read_to()?),
-        "S32" => Value::S32(reader.read_to()?),
-        "U64" => Value::U64(reader.read_to()?),
-        "S64" => Value::S64(reader.read_to()?),
-        "F32" => Value::F32(reader.read_to()?),
-        "F64" => Value::F64(reader.read_to()?),
-        "String" => {
+    Ok(match (type_name, field.value) {
+        ("Bool", 0) => Value::Bool(reader.read_bit()?),
+        ("U8", 0) => Value::U8(reader.read_to()?),
+        ("U8", 3 | 4) => Value::U8(reader.read::<1, u8>()?),
+        ("S8", 0) => Value::S8(reader.read_to()?),
+        ("U16", 0) => Value::U16(reader.read_to()?),
+        ("U16", 5) => Value::U16(if !reader.read_bit()? {
+            reader.read::<4, u16>()?
+        } else if !reader.read_bit()? {
+            reader.read::<8, u16>()?
+        } else {
+            reader.read_to()?
+        }),
+        ("S16", 0) => Value::S16(reader.read_to()?),
+        ("U32", 0) => Value::U32(reader.read_to()?),
+        ("S32", 0) => Value::S32(reader.read_to()?),
+        ("U64", 0) => Value::U64(reader.read_to()?),
+        ("S64", 0) => Value::S64(reader.read_to()?),
+        ("F32", 0) => Value::F32(reader.read_to()?),
+        ("F32", 6) => {
+            if reader.read_bit()? {
+                return Err(ErrorKind::Unsupported.into());
+            }
+            return Ok(Value::U32(reader.read_to()?));
+        }
+        ("F32", 7) => return Ok(Value::U32(reader.read::<22, u32>()?)),
+        ("F64", 0) => Value::F64(reader.read_to()?),
+        ("String", 0) => {
             let size = if reader.read_bit()? {
                 reader.read_unsigned::<11, u16>()? as usize
             } else {
@@ -309,14 +319,54 @@ fn read_value(
 
             Value::String(String::from_utf8_lossy(&bytes).into_owned())
         }
-        "Struct" => Value::Struct(read_fields(&field.fields, reader)?),
-        "Object" => {
+        ("Struct", 0) => Value::Struct(read_fields(&field.fields, reader)?),
+        ("Struct", 1) => Value::Struct(if reader.read_bit()? {
+            vec![
+                (String::from("x"), Value::U32(reader.read::<22, u32>()?)),
+                (String::from("y"), Value::U32(reader.read::<22, u32>()?)),
+                (String::from("z"), Value::U32(reader.read::<22, u32>()?)),
+            ]
+        } else {
+            vec![
+                (String::from("x"), Value::U32(0)),
+                (String::from("y"), Value::U32(0)),
+                (String::from("z"), Value::U32(0)),
+            ]
+        }),
+        ("Struct", 2) => Value::Struct(if reader.read_bit()? {
+            vec![
+                (String::from("x"), Value::U16(reader.read::<16, u16>()?)),
+                (String::from("y"), Value::U16(reader.read::<16, u16>()?)),
+                (String::from("z"), Value::U16(reader.read::<16, u16>()?)),
+            ]
+        } else {
+            vec![
+                (String::from("x"), Value::U32(0)),
+                (String::from("y"), Value::U32(0)),
+                (String::from("z"), Value::U32(0)),
+            ]
+        }),
+        ("Struct", 8) => Value::Struct(vec![(
+            String::from("id"),
+            Value::U32(
+                0x8000_0000
+                    | reader.read::<2, u32>()? << 29
+                    | if !reader.read_bit()? {
+                        reader.read::<8, u32>()?
+                    } else if !reader.read_bit()? {
+                        reader.read::<16, u32>()?
+                    } else {
+                        reader.read::<32, u32>()?
+                    },
+            ),
+        )]),
+        ("Object", 0) => {
             reader.byte_align();
             let size = reader.read_to::<u32>()? as usize;
 
             Value::Object(reader.read_to_vec(size)?)
         }
-        "Array" => {
+        ("Array", 0 | 6) => {
             let size = if field.size != 0 {
                 field.size
             } else if !reader.read_bit()? {
