@@ -23,6 +23,8 @@ async fn main() {
     let args: Vec<_> = std::env::args().skip(1).collect();
 
     let server_addr: SocketAddr = args[0].parse().unwrap();
+    println!("Proxying lobby connection to {server_addr:?}");
+
     let cid: u64 = args[1].parse().unwrap();
     let keys: [[u8; 64]; 4] = std::array::from_fn(|i| parse_hex(&args[i + 2]));
 

@@ -28,6 +28,7 @@ pub async fn proxy(event_tx: mpsc::Sender<Event>) {
     let args: Vec<_> = std::env::args().skip(1).collect();
 
     let server_addr: SocketAddr = args[0].parse().unwrap();
+    println!("Proxying instance connection to {server_addr:?}");
 
     let c2s_key: [u8; 32] = parse_hex(&args[1]);
     let c2s_salt = args[2].parse::<u64>().unwrap().to_le_bytes();

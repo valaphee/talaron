@@ -18,31 +18,6 @@ const PROTOCOL: &str = "v1.rpc.battle.net";
 
 #[tokio::main]
 async fn main() {
-    let tls_acceptor = TlsAcceptor::from(Arc::new({
-        let mut config = rustls::ServerConfig::builder_with_provider(Arc::new(
-            rustls::crypto::aws_lc_rs::default_provider(),
-        ))
-        .with_safe_default_protocol_versions()
-        .unwrap()
-        .with_no_client_auth()
-        .with_single_cert(
-            rustls_pemfile::certs(&mut std::io::BufReader::new(
-                File::open("fullchain.pem").unwrap(),
-            ))
-            .collect::<Result<Vec<_>, _>>()
-            .unwrap(),
-            rustls_pemfile::private_key(&mut std::io::BufReader::new(
-                File::open("privkey.pem").unwrap(),
-            ))
-            .unwrap()
-            .unwrap(),
-        )
-        .unwrap();
-
-        config.alpn_protocols = vec![b"http/1.1".to_vec()];
-        config
-    }));
-
     let pool = DescriptorPool::decode(
         std::fs::read("research/proto/descriptors.pb")
             .unwrap()
@@ -76,10 +51,38 @@ async fn main() {
         .unwrap();
 
     let listener = TcpListener::bind("127.0.0.1:1119").await.unwrap();
+    println!("Listening on 127.0.0.1:1119");
+
     let (client, _) = listener.accept().await.unwrap();
     drop(listener);
 
-    let client = tls_acceptor.accept(client).await.unwrap();
+    let client = TlsAcceptor::from(Arc::new({
+        let mut config = rustls::ServerConfig::builder_with_provider(Arc::new(
+            rustls::crypto::aws_lc_rs::default_provider(),
+        ))
+        .with_safe_default_protocol_versions()
+        .unwrap()
+        .with_no_client_auth()
+        .with_single_cert(
+            rustls_pemfile::certs(&mut std::io::BufReader::new(
+                File::open("fullchain.pem").unwrap(),
+            ))
+            .collect::<Result<Vec<_>, _>>()
+            .unwrap(),
+            rustls_pemfile::private_key(&mut std::io::BufReader::new(
+                File::open("privkey.pem").unwrap(),
+            ))
+            .unwrap()
+            .unwrap(),
+        )
+        .unwrap();
+
+        config.alpn_protocols = vec![b"http/1.1".to_vec()];
+        config
+    }))
+    .accept(client)
+    .await
+    .unwrap();
 
     let mut request = "wss://eu.actual.battle.net:1119/"
         .into_client_request()
