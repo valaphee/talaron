@@ -7,7 +7,7 @@ use super::jam;
 #[derive(Debug)]
 pub struct Packet {
     pub frame:     u32,
-    pub messages:  Vec<(u32, jam::Value)>,
+    pub messages:  Vec<(u32, (u32, jam::Value))>,
     pub frame_ack: u32,
     pub flags:     u8,
     pub _3:        Vec<u16>,
@@ -19,7 +19,7 @@ pub struct Entity {
     pub id:                u32,
     pub statescript:       Option<Statescript>,
     pub shot_events:       Option<Vec<ShotEvent>>,
-    pub projectile_update: Option<ProjectileUpdate>,
+    pub projectile_update: Option<()>,
     pub movement:          Option<(Vec<u8>, u8)>,
     pub operation:         EntityOperation,
 }
@@ -62,7 +62,10 @@ pub fn read(channels: &[&jam_schema::Protocol], buf: &[u8]) -> Result<Packet> {
             let protocol = channels[channel as usize];
             let message_type = &protocol.messages[message_type as usize];
 
-            messages.push((seq, jam::read(message_type, &mut reader)?));
+            messages.push((
+                seq,
+                (message_type.id, jam::read(message_type, &mut reader)?),
+            ));
         }
     }
 
@@ -221,7 +224,6 @@ pub struct Statescript {
     pub _4: (Vec<u8>, u8),
 }
 
-// TODO
 #[derive(Debug)]
 pub struct ShotEvent {
     pub frame:     u32,
@@ -241,7 +243,6 @@ pub struct ShotEvent {
     pub _14:       (),
 }
 
-// TODO
 fn read_shot_events(reader: &mut impl BitRead) -> Result<Option<Vec<ShotEvent>>> {
     Ok(if reader.read_bit()? {
         let mut inner = Vec::<ShotEvent>::new();
@@ -332,232 +333,14 @@ fn read_shot_events(reader: &mut impl BitRead) -> Result<Option<Vec<ShotEvent>>>
     })
 }
 
-// TODO
-#[derive(Debug)]
-pub struct ProjectileUpdate {
-    pub _0:       u32,
-    pub _1:       u32,
-    pub _2:       Option<u8>,
-    pub _3:       bool,
-    pub position: [f32; 3],
-    pub velocity: Option<[f32; 3]>,
-    pub _6:       Option<f32>,
-    pub _7:       Option<u32>,
-    pub _8:       (),
-    pub _9:       Option<(u8, u32, bool)>,
-    pub _10:      (),
-    pub _11:      Option<u32>,
-    pub _12:      Option<u32>,
-    pub _13:      Option<u32>,
-    pub _14:      (),
-    pub _15:      Option<(u8, u32, u32)>,
-    pub _16:      (),
-    pub _17:      Option<(f32, f32, u32)>,
-    pub _18:      bool,
-    pub _19:      Option<ProjectileUpdate_0>,
-}
-
-// TODO
-#[derive(Debug)]
-pub enum ProjectileUpdate_0 {
-    _0 {
-        _0: u8,
-        _1: u32,
-        _2: Option<u32>,
-        _3: Option<(u8, u32, u8, u32)>,
-        _4: Option<[f32; 3]>,
-        _5: Option<u32>,
-    },
-    _1 {
-        _0: (),
-        _1: Option<u32>,
-        _2: (),
-    },
-    _2,
-}
-
-// TODO
-fn read_projectile_update(reader: &mut impl BitRead) -> Result<Option<ProjectileUpdate>> {
+fn read_projectile_update(reader: &mut impl BitRead) -> Result<Option<()>> {
     Ok(if reader.read_bit()? {
-        let _0 = read_0_2::<8, 16, u32>(reader)?;
-        let _1 = read_0_2::<8, 16, u32>(reader)?;
-        let _2 = if reader.read_bit()? {
-            Some(reader.read::<2, u8>()?)
-        } else {
-            None
-        };
-        let _3 = reader.read_bit()?;
-        let position = [
-            reader.read_to::<f32>()?,
-            reader.read_to::<f32>()?,
-            reader.read_to::<f32>()?,
-        ];
-        let velocity = if reader.read_bit()? {
-            Some([
-                reader.read_to::<f32>()?,
-                reader.read_to::<f32>()?,
-                reader.read_to::<f32>()?,
-            ])
-        } else {
-            None
-        };
-        let _6 = if _2.is_none() && reader.read_bit()? {
-            Some(reader.read_to::<f32>()?)
-        } else {
-            None
-        };
-        let _7 = if reader.read_bit()? {
-            Some(read_1_2::<4, 8, u32>(reader)?)
-        } else {
-            None
-        };
-        let _8 = if reader.read::<2, u8>()? != 0 {
-            return Err(ErrorKind::Unsupported.into());
-        };
-        let _9 = if reader.read_bit()? {
-            Some((
-                reader.read::<4, u8>()?,
-                read_0_2::<8, 16, u32>(reader)?,
-                reader.read_bit()?,
-            ))
-        } else {
-            None
-        };
-        let _10 = if reader.read_bit()? {
-            return Err(ErrorKind::Unsupported.into());
-        };
-        let _11 = if reader.read_bit()? {
-            Some(read_1_2::<4, 8, u32>(reader)?)
-        } else {
-            None
-        };
-        let _12 = if _3 && reader.read_bit()? {
-            Some(read_0_2::<16, 24, u32>(reader)?)
-        } else {
-            None
-        };
-        let _13 = if reader.read_bit()? {
-            Some(reader.read::<18, u32>()?)
-        } else {
-            None
-        };
-        let _14 = if reader.read::<2, u8>()? != 0 {
-            return Err(ErrorKind::Unsupported.into());
-        };
-        let _15 = if reader.read_bit()? {
-            Some((
-                reader.read::<2, u8>()?,
-                read_0_2::<8, 16, u32>(reader)?,
-                read_0_2::<8, 16, u32>(reader)?,
-            ))
-        } else {
-            None
-        };
-        let _16 = if _2 == Some(3) && reader.read_bit()? {
-            return Err(ErrorKind::Unsupported.into());
-        };
-        let _17 = if reader.read_bit()? {
-            Some((
-                reader.read_to::<f32>()?,
-                reader.read_to::<f32>()?,
-                read_0_2::<8, 16, u32>(reader)?,
-            ))
-        } else {
-            None
-        };
-        let _18 = reader.read_bit()?;
-        let _19 = if reader.read_bit()? {
-            Some(if reader.read_bit()? {
-                let _0 = reader.read::<6, u8>()?;
-                let _1 = read_0_2::<8, 16, u32>(reader)?;
-                let _2 = if reader.read_bit()? {
-                    Some(read_0_2::<8, 16, u32>(reader)?)
-                } else {
-                    None
-                };
-                let _3 = match reader.read::<2, u8>()? {
-                    0 => None,
-                    3 => Some((
-                        reader.read::<2, u8>()?,
-                        read_0_2::<8, 16, u32>(reader)?,
-                        reader.read::<2, u8>()?,
-                        read_0_2::<8, 16, u32>(reader)?,
-                    )),
-                    _ => return Err(ErrorKind::Unsupported.into()),
-                };
-                let _4 = if reader.read_bit()? {
-                    if !reader.read_bit()? {
-                        return Err(ErrorKind::Unsupported.into());
-                    }
-                    Some([
-                        reader.read_to::<f32>()?,
-                        reader.read_to::<f32>()?,
-                        reader.read_to::<f32>()?,
-                    ])
-                } else {
-                    None
-                };
-                let _5 = if reader.read_bit()? {
-                    Some(reader.read::<32, u32>()?)
-                } else {
-                    None
-                };
-                ProjectileUpdate_0::_0 {
-                    _0,
-                    _1,
-                    _2,
-                    _3,
-                    _4,
-                    _5,
-                }
-            } else if reader.read_bit()? {
-                let _0 = if reader.read_bit()? {
-                    return Err(ErrorKind::Unsupported.into());
-                };
-                let _1 = if reader.read_bit()? {
-                    Some(read_0_2::<8, 16, u32>(reader)?)
-                } else {
-                    None
-                };
-                let _2 = if reader.read::<4, u8>()? != 0 {
-                    return Err(ErrorKind::Unsupported.into());
-                };
-                ProjectileUpdate_0::_1 { _0, _1, _2 }
-            } else {
-                ProjectileUpdate_0::_2
-            })
-        } else {
-            None
-        };
-
-        Some(ProjectileUpdate {
-            _0,
-            _1,
-            _2,
-            _3,
-            position,
-            velocity,
-            _6,
-            _7,
-            _8,
-            _9,
-            _10,
-            _11,
-            _12,
-            _13,
-            _14,
-            _15,
-            _16,
-            _17,
-            _18,
-            _19,
-        })
+        return Err(ErrorKind::Unsupported.into());
     } else {
         None
     })
 }
 
-// TODO
 #[derive(Debug)]
 pub struct Movement {
     pub frame:    u32,
@@ -572,7 +355,6 @@ pub struct Movement {
     pub _9:       Option<i32>,
 }
 
-// TODO
 pub fn read_movement(reader: &mut impl BitRead) -> Result<Movement> {
     let frame = if !reader.read_bit()? {
         0

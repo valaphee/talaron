@@ -7,7 +7,7 @@ use super::jam;
 
 #[derive(Debug)]
 pub struct Packet {
-    pub messages: Vec<(u32, jam::Value)>,
+    pub messages: Vec<(u32, (u32, jam::Value))>,
     pub commands: Option<Commands>,
 }
 
@@ -70,7 +70,10 @@ pub fn read(channels: &[&jam_schema::Protocol], buf: &[u8]) -> Result<Packet> {
             let protocol = channels[channel as usize];
             let message_type = &protocol.messages[message_type as usize];
 
-            messages.push((seq, jam::read(message_type, &mut reader)?));
+            messages.push((
+                seq,
+                (message_type.id, jam::read(message_type, &mut reader)?),
+            ));
         }
     }
 
