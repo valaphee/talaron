@@ -19,7 +19,7 @@ const ACK: u8 = 1 << 1;
 const FIN: u8 = 1 << 2;
 
 pub enum Event {
-    Client(Option<client::Packet>),
+    Client(client::Packet),
     Server(server::Packet),
     Closed,
 }

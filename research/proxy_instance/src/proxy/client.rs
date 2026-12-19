@@ -23,7 +23,7 @@ pub struct Commands {
 pub struct Command {
     pub frame:    u32,
     pub throttle: [i8; 2],
-    pub facing:   [i8; 2],
+    pub steering: [i8; 2],
     pub yaw:      i16,
     pub pitch:    i16,
     pub buttons:  Buttons,
@@ -61,7 +61,7 @@ pub fn read(channels: &[&jam_schema::Protocol], buf: &[u8]) -> Result<Packet> {
             let seq = if index < reliable {
                 reader.read_to::<u32>()?
             } else {
-                0
+                u32::MAX
             };
 
             let channel = reader.read_to::<u8>()?;
@@ -105,7 +105,7 @@ fn read_command(reader: &mut impl BitRead) -> Result<Command> {
     Ok(Command {
         frame:    reader.read_to()?,
         throttle: read_axes(reader, [0, 0])?,
-        facing:   read_axes(reader, [0, 0])?,
+        steering: read_axes(reader, [0, 0])?,
         yaw:      reader.read_to()?,
         pitch:    reader.read_to()?,
         buttons:  Buttons::from_bits_retain(reader.read::<24, u32>()?),
@@ -134,7 +134,7 @@ fn read_command_delta(reader: &mut impl BitRead, command: &Command) -> Result<Co
     }
 
     command.throttle = read_axes(reader, command.throttle)?;
-    command.facing = read_axes(reader, command.facing)?;
+    command.steering = read_axes(reader, command.steering)?;
 
     if reader.read_bit()? {
         command.yaw = command.yaw.wrapping_add(if reader.read_bit()? {
