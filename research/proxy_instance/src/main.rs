@@ -5,12 +5,9 @@ use std::time::Duration;
 use bevy::app::ScheduleRunnerPlugin;
 use bevy::prelude::*;
 use bevy::window::ExitCondition;
-use bitstream_io::{BitReader, LittleEndian};
 
 use crate::proxy::Event;
-use crate::proxy::server::{
-    EntityOperation, read_entity_create, read_entity_update, read_movement,
-};
+use crate::proxy::server::EntityOperation;
 
 mod proxy;
 mod window;
@@ -65,57 +62,43 @@ fn process_proxy_events(
             Event::Client(packet) => {}
             Event::Server(packet) => {
                 for entity in packet.entities {
-                    let mut entity_commands =
-                        match entity.operation {
-                            EntityOperation::None => {
-                                let Some(&entity) = entities.get(&entity.id) else {
-                                    continue;
-                                };
-
-                                commands.entity(entity)
-                            }
-                            EntityOperation::Create((buf, _)) => {
-                                if let Some(entity) = entities.remove(&entity.id) {
-                                    commands.entity(entity).despawn();
-                                };
-
-                                let mut entity_commands = commands.spawn(EntityId(entity.id));
-                                entities.insert(entity.id, entity_commands.id());
-
-                                if let Ok(()) = read_entity_create(
-                                    &mut BitReader::<_, LittleEndian>::new(&buf[..]),
-                                ) {}
-
-                                entity_commands
-                            }
-                            EntityOperation::Update((buf, _)) => {
-                                let Some(&entity) = entities.get(&entity.id) else {
-                                    continue;
-                                };
-
-                                let mut entity_commands = commands.entity(entity);
-
-                                if let Ok(()) = read_entity_update(
-                                    &mut BitReader::<_, LittleEndian>::new(&buf[..]),
-                                ) {}
-
-                                entity_commands
-                            }
-                            EntityOperation::Delete => {
-                                if let Some(entity) = entities.remove(&entity.id) {
-                                    commands.entity(entity).try_despawn();
-                                };
-
+                    let mut entity_commands = match entity.operation {
+                        EntityOperation::None => {
+                            let Some(&entity) = entities.get(&entity.id) else {
                                 continue;
-                            }
-                        };
+                            };
 
-                    if let Some((buf, _)) = entity.movement {
-                        if let Ok(movement) =
-                            read_movement(&mut BitReader::<_, LittleEndian>::new(&buf[..]))
-                        {
+                            commands.entity(entity)
                         }
-                    }
+                        EntityOperation::Create((buf, _)) => {
+                            if let Some(entity) = entities.remove(&entity.id) {
+                                commands.entity(entity).despawn();
+                            };
+
+                            let mut entity_commands = commands.spawn(EntityId(entity.id));
+                            entities.insert(entity.id, entity_commands.id());
+
+                            entity_commands
+                        }
+                        EntityOperation::Update((buf, _)) => {
+                            let Some(&entity) = entities.get(&entity.id) else {
+                                continue;
+                            };
+
+                            let mut entity_commands = commands.entity(entity);
+
+                            entity_commands
+                        }
+                        EntityOperation::Delete => {
+                            if let Some(entity) = entities.remove(&entity.id) {
+                                commands.entity(entity).try_despawn();
+                            };
+
+                            continue;
+                        }
+                    };
+
+                    if let Some((buf, _)) = entity.movement {}
                 }
             }
             Event::Closed => {

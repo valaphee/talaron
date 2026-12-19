@@ -300,7 +300,7 @@ fn read_value(
         ("F32", 0) => Value::F32(reader.read_to()?),
         ("F32", 6) => {
             if reader.read_bit()? {
-                return Err(ErrorKind::Unsupported.into());
+                return Err(ErrorKind::Unsupported.into()); // TODO
             }
             return Ok(Value::U32(reader.read_to()?));
         }
